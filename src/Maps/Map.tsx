@@ -37,7 +37,7 @@ function MapView() {
             longitude: 101.16343507069769,
             zoom: 15,
           }}
-          style={{ width: '12500px', height: '800px' }}
+          style={{ width: '1250px', height: '800px' }}
           mapStyle="mapbox://styles/mapbox/streets-v12"  
         >
           {/* วาง Control ต้องอยู่ “ภายใน” Map */}
