@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
+
 import Deff from './pages/defensive'
 import Offen from './pages/offensive'
 import Home from './pages/home'
