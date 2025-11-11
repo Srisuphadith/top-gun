@@ -1,7 +1,11 @@
 import * as React from 'react';
-import Map , { GeolocateControl } from 'react-map-gl/mapbox';
+import Map , { GeolocateControl , Marker} from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import './Map.css'
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+//import { faUser } from "@fortawesome/free-solid-svg-icons";
+import  {byPrefixAndName} from '../icon.ts' ;
+
 
 function MapView() {
   const [isOpen, setIsOpen] = React.useState(true);
@@ -14,6 +18,7 @@ function MapView() {
           <button style={styles.toggleBtn} onClick={() => setIsOpen((v) => !v)}>
             {isOpen ? '◀' : '▶'}
           </button>
+
           {isOpen && <h3 style={{ margin: 0 }}>Layers / Filters</h3>}
         </div>
 
@@ -42,9 +47,16 @@ function MapView() {
         >
           {/* วาง Control ต้องอยู่ “ภายใน” Map */}
           <GeolocateControl position="top-left" />
+        <Marker longitude={101.16343507069765} latitude={14.281465175241510} anchor="bottom" >
+        <FontAwesomeIcon icon={byPrefixAndName.fas['eye']} />
+        </Marker> 
         </Map>
+
       </div>
     </div>
+
+
+
   );
 }
 
