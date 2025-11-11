@@ -1,9 +1,12 @@
 import { APIProvider, Map, AdvancedMarker } from '@vis.gl/react-google-maps';
+import { io } from 'socket.io-client';
 // import { MarkerClusterer } from '@googlemaps/markerclusterer';
 // import type { Marker } from '@googlemaps/markerclusterer';
 // import { useState } from 'react';
 import '../index.css'
 export default function Home() {
+
+    const apik = import.meta.env.VITE_API_KEY || ""
     return (
         <>
             <div className="container">
@@ -13,7 +16,7 @@ export default function Home() {
                 <div className="center">
                     {/* google map? */}
                     <div style={{ width: '100%', height: '100%' }}>
-                        <APIProvider apiKey={'AIzaSyA93BvoNTLKp0VtBHAk6-3PvF4WXa17GNQ'} onLoad={() => console.log('Maps API has loaded.')}>
+                        <APIProvider apiKey={apik} onLoad={() => console.log('Maps API has loaded.')}>
                             <Map
                                 defaultZoom={13}
                                 defaultCenter={{ lat: 13.6500112, lng: 100.4919175 }}
