@@ -19,6 +19,7 @@
     "@iconify/react": "^6.0.2",
     "@mui/material": "^7.3.5",
     "@mui/styled-engine": "^7.3.5",
+    "@mui/x-charts": "^8.17.0",
     "@vis.gl/react-google-maps": "^1.7.1",
     "concurrently": "^9.2.1",
     "date-fns": "^4.1.0",

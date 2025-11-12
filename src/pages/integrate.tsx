@@ -7,12 +7,15 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 //material
 import { Icon } from '@iconify/react';
 import { Box, IconButton } from '@mui/material';
+import { PieChart } from '@mui/x-charts/PieChart';
 //type
 import { type DetectedObject, type messagePayload } from '../types/detection';
 //component
 import createThread from '../component/createThread';
 import setMarker from '../component/mapCom';
 import DetectionPopup from './DetectionPopup';
+//api
+// import logoutAPI ,checkAPI,uav_detect from '../api/api';
 //css
 import '../integrate.css'
 import { useNavigate } from 'react-router-dom';
@@ -81,15 +84,19 @@ export default function Integrate() {
     const { socket, realtimeData1, realtimeData2, isConnected } = useSocket(cameraId1, cameraId2, isEnabled);
     const [message, setMess] = useState<messagePayload>(null);
     const [user, setUser] = useState("");
+    //object
+    const [person,setperson] = useState()
+    //object
     mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN || ""
     const navigate = useNavigate()
+
     const handleMessage = () => {
         const text = document.getElementById('input-chat')
         if (!text) return
         const data = { timestamp: Date(), messageText: text.value, author: user }
         setMess(data)
         try {
-            fetch('http://localhost:2222/message', {
+            fetch(import.meta.env.VITE_DB_URL || "", {
                 method: "POST",
                 body: JSON.stringify(data)
             })
@@ -128,7 +135,7 @@ export default function Integrate() {
                 const res = await checkAPI()
                 if (!res.ok) { navigate('/') }
                 const data = await res.json()
-                console.log(data)
+                // console.log(data)
                 if (!data.success) { navigate('/') }
                 setUser(data.username)
             } catch (error) {
@@ -244,7 +251,7 @@ export default function Integrate() {
         markers.current = [];
         if (realtimeData2) {
             const da = realtimeData2.objects
-            console.log(da)
+            // console.log(da)
             if (!mapRef.current) return;
             for (let i in da) {
                 createThread(realtimeData2.image_path, da[i].lat, da[i].lng, da[i].size, da[i].obj_id, realtimeData2.timestamp, da[i].type, 'off')
@@ -278,7 +285,7 @@ export default function Integrate() {
         markers.current = [];
         if (realtimeData1) {
             const da = realtimeData1.objects
-            console.log(da)
+            // console.log(da)
             for (let i in da) {
                 createThread(realtimeData1.image_path, da[i].lat, da[i].lng, da[i].size, da[i].obj_id, realtimeData1.timestamp, da[i].type, 'def')
                 // setMarker(da[i])
@@ -409,21 +416,39 @@ export default function Integrate() {
                 )}
                 <div id='bottom-container'>
                     <div className="top-chat">
-                        <div className="left-chat">
-                            command
+                        <div id="left-tap">
+                            <button className="bar-butt" id="bar-1" onClick={() => {
+                                document.getElementById('bar-1')!.style.backgroundColor = "#848484"
+                                document.getElementById('bar-1')!.style.height = "100%"
+                                document.getElementById('bar-2')!.style.backgroundColor = "#363d4f"
+                                document.getElementById('bar-2')!.style.height = "80%"
+
+                                document.getElementById('chat-container')!.style.display = "flex"
+                                document.getElementById('data-container')!.style.display = "none"
+                            }}>Command</button>
+                            <button className="bar-butt" id="bar-2" onClick={() => {
+                                document.getElementById('bar-1')!.style.backgroundColor = "#363d4f"
+                                document.getElementById('bar-1')!.style.height = "80%"
+                                document.getElementById('bar-2')!.style.backgroundColor = "#848484"
+                                document.getElementById('bar-2')!.style.height = "100%"
+
+                                document.getElementById('chat-container')!.style.display = "none"
+                                document.getElementById('data-container')!.style.display = "flex"
+                            }}>Data Analysis</button>
+                        </div>
+
+                        <div id="name">
+                            ʕっ•ᴥ•ʔっ Hello {user}
                         </div>
                         <button onClick={async () => {
                             const res = await logoutAPI()
                             if (!res.ok) return
                             const data = await res.json()
                             if (data.success) navigate('/')
-                        }} id ="logout">Logout</button>
-                        <div id="name">
-                            Hello {user}
-                        </div>
-                        
+                        }} id="logout">Logout</button>
+
                     </div>
-                    <div className="content-chat" >
+                    <div className="content-chat" id="chat-container">
                         <div className="log-chat" id="insert-chat">
 
                         </div>
@@ -431,6 +456,9 @@ export default function Integrate() {
                             <textarea id="input-chat" placeholder='message' />
                             <button id="send-com" onClick={handleMessage}>send command</button>
                         </div>
+                    </div>
+                    <div className="content-chat" id="data-container">
+   
                     </div>
                 </div>
             </div>

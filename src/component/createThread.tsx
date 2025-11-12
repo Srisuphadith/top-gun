@@ -46,12 +46,10 @@ export default function createThread(img_path: string, lat: number, long: number
     leftObj.appendChild(imgCon)
     content!.appendChild(leftObj)
     RightObj!.innerHTML = `<span class="iconify" data-icon="${getObjectIcon(type)}" width="20"></span> <span id="type-head">${type} </span>
-    <br>  ID : ${obj_id} 
     <br> <span class="iconify" data-icon="mdi:clock" width="20"></span> ${newTime}
     <br> <span class="iconify" data-icon="mdi:tag" width="20"></span> size : ${size} 
     <hr id="spt">
-     <span class="iconify" data-icon="mdi:map-marker" width="20"></span> latitude : ${lat} 
-    <br> &nbsp&nbsp&nbsp&nbsp longitude : ${long}`
+     <span class="iconify" data-icon="mdi:map-marker" width="20"></span>${lat}, ${long}`
     content!.appendChild(RightObj)
     contain!.appendChild(content)
 }
