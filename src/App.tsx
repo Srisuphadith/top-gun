@@ -12,10 +12,10 @@ function App() {
     <>
       <BrowserRouter>
         <Routes>
-          <Route path='/' element={<Home />} />
+          <Route path='/tmp' element={<Home />} />
           <Route path='defensive' element={<Deff />} />
           <Route path='offensive' element={<Offen />} />
-          <Route path='integrate' element={<Integrate />} />
+          <Route path='/' element={<Integrate />} />
         </Routes>
       </BrowserRouter >
     </>

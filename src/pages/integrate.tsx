@@ -1,61 +1,143 @@
-import '../integrate.css'
+
 import { useRef, useEffect, useState } from 'react'
-import mapboxgl, { Marker } from 'mapbox-gl'
 import { useSocket } from '../hooks/useSocket'
+//mapbox
+import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css';
-import createThread from './createThread';
+//material
+import { Icon } from '@iconify/react';
+import { Box, IconButton } from '@mui/material';
+//type
+import { type DetectedObject } from '../types/detection';
+//component
+import createThread from '../component/createThread';
+import setMarker from '../component/mapCom';
+import DetectionPopup from './DetectionPopup';
+//css
+import '../integrate.css'
+//constant
+const cameraId1 = import.meta.env.VITE_CAM_ID_OFFENSE || ""; //cam1
+const cam1Token = import.meta.env.VITE_CAM_TOKEN_OFFENSE || "";
+
+const cameraId2 = import.meta.env.VITE_CAM_ID_DEFENSE || ""; //cam2
+const cam2Token = import.meta.env.VITE_CAM_TOKEN_DEFENSE || "";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 
+const LOCATIONS = {
+    defence: { lng: 101.166279, lat: 14.297567 },
+    offence: { lng: 101.171298, lat: 14.286451 },
+};
 
-
-async function uav_detect(cam_id: string) {
+if (typeof window !== 'undefined') {
+    const script = document.createElement('script');
+    script.src = 'https://code.iconify.design/3/3.1.0/iconify.min.js';
+    if (!document.querySelector('script[src*="iconify"]')) {
+        document.head.appendChild(script);
+    }
+}
+//util function
+const cameraLocation = "offence"
+const getMapCenter = (cameraLocation: string) => {
+    if (cameraLocation === 'defence') return [LOCATIONS.defence.lng, LOCATIONS.defence.lat];
+    if (cameraLocation === 'offence') return [LOCATIONS.offence.lng, LOCATIONS.offence.lat];
+    return [101.166279, 14.297567];
+};
+async function uav_detect(cam_id: string, token: string) {
     const res = await fetch(`${BASE_URL}/api/object-detection/${cam_id}`, {
         method: "GET",
-        headers: { "x-camera-token": "daa769ab-26a3-4bf8-865d-80d031e7817e" }
+        headers: { "x-camera-token": token }
     })
     return res
 }
 
+
+
 export default function Integrate() {
     const mapRef = useRef()
     const mapContainerRef = useRef()
-    const cameraId1 = import.meta.env.VITE_CAM_ID_OFFENSE || ""; //cam1
-    const cameraId2 = import.meta.env.VITE_CAM_ID_DEFENSE || ""; //cam2
-
+    const selectedMarkerRef = useRef<HTMLDivElement | null>(null);
+    const [selectedObject, setSelectedObject] = useState<DetectedObject | null>(null);
+    const [cardPosition, setCardPosition] = useState<{ x: number; y: number } | null>(null);
+    const markers = useRef<mapboxgl.Marker[]>([]);
     const [isEnabled, setIsEnabled] = useState(true);
-    const { socket, realtimeData1, realtimeData2, isConnected } = useSocket(cameraId1,cameraId2, isEnabled);
+    const [imagePath, setImg] = useState();
+    const { socket, realtimeData1, realtimeData2, isConnected } = useSocket(cameraId1, cameraId2, isEnabled);
+    mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN || ""
+    const handleClose = () => {
+        setSelectedObject(null);
+        setCardPosition(null);
+        selectedMarkerRef.current = null;
+    };
+    function goTo(pos: [number, number]) {
+        if (mapRef.current && cameraLocation) {
+            mapRef.current.flyTo({
+                center: pos as [number, number],
+                zoom: 16,
+                duration: 200,
+            });
+        }
+    }
+    // useEffect(() => {
+    //     if (mapRef.current && cameraLocation) {
+    //         mapRef.current.flyTo({
+    //             center: getMapCenter() as [number, number],
+    //             zoom: 16,
+    //             duration: 1000,
+    //         });
+    //     }
+    // }, [cameraLocation]);
 
     useEffect(() => {
-        //Web socket real-time data
-        if (realtimeData1) {
-            const da = realtimeData1.objects
-            console.log(da)
-            for (let i in da) {
-                createThread(realtimeData1.image_path, da[i].lat, da[i].lng, da[i].size, da[i].obj_id, realtimeData1.timestamp, 'def')
-            }
+        mapRef.current = new mapboxgl.Map({
+            container: mapContainerRef.current,
+            style: 'mapbox://styles/mapbox/satellite-streets-v12',
+            center: getMapCenter(cameraLocation) as [number, number],
+            zoom: 16,
+        });
+        return () => {
+            mapRef.current.remove()
         }
-        if (realtimeData2) {
-            const da = realtimeData2.objects
-            console.log(da)
-            for (let i in da) {
-                createThread(realtimeData2.image_path, da[i].lat, da[i].lng, da[i].size, da[i].obj_id, realtimeData2.timestamp, 'off')
-            }
-        }
-        //Old data
+    }, [])
+
+    useEffect(() => {
+
+        // markers.current.forEach((marker) => marker.remove());
+        // markers.current = [];
         const ft1 = async () => {
-            const res = await uav_detect(cameraId1)
+            const res = await uav_detect(cameraId1, cam1Token)
             if (res.ok && !realtimeData1) {
                 const data = await res.json()
                 if (data.data.length != 0) {
                     const his = data.data
-                    // console.log(his)
+                    // get multiple image with multiple object 
                     for (let i in his) {
                         const d = his[i].objects
-                        // console.log(his[i])
+                        // get array object
                         for (let j in d) {
-                            // console.log(d[j])
-                            createThread(his[i].image_path, d[j].lat, d[j].lng, d[j].size, d[j].obj_id, his[i].timestamp, 'def')
+                            // loop array object
+                            createThread(his[i].image_path, d[j].lat, d[j].lng, d[j].size, d[j].obj_id, his[i].timestamp, d[j].type, 'def')
+
+                            const el = setMarker(d[j])
+                            el.addEventListener('click', (e) => {
+                                e.stopPropagation();
+                                setSelectedObject(d[j]);
+                                setImg(his[i].image_path)
+                                selectedMarkerRef.current = el;
+
+                                const rect = el.getBoundingClientRect();
+                                setCardPosition({
+                                    x: rect.left + rect.width / 2,
+                                    y: rect.top,
+                                });
+                            });
+                            const lat = typeof d[j].lat === 'number' ? d[j].lat : parseFloat(d[j].lat);
+                            const lng = typeof d[j].lng === 'number' ? d[j].lng : parseFloat(d[j].lng);
+
+                            const marker = new mapboxgl.Marker(el)
+                                .setLngLat([lng, lat])
+                                .addTo(mapRef.current!);
+                            markers.current.push(marker);
                         }
                     }
                 }
@@ -64,38 +146,161 @@ export default function Integrate() {
         ft1()
 
         const ft2 = async () => {
-            const res = await uav_detect(cameraId2)
+            const res = await uav_detect(cameraId2, cam2Token)
             if (res.ok && !realtimeData2) {
                 const data = await res.json()
                 if (data.data.length != 0) {
                     const his = data.data
-                    // console.log(his)
                     for (let i in his) {
                         const d = his[i].objects
-                        // console.log(his[i])
                         for (let j in d) {
-                            // console.log(d[j])
-                            createThread(his[i].image_path, d[j].lat, d[j].lng, d[j].size, d[j].obj_id, his[i].timestamp, 'off')
+                            createThread(his[i].image_path, d[j].lat, d[j].lng, d[j].size, d[j].obj_id, his[i].timestamp, d[j].type, 'off')
+                            const el = setMarker(d[j])
+                            el.addEventListener('click', (e) => {
+                                e.stopPropagation();
+                                setSelectedObject(d[j]);
+                                setImg(his[i].image_path)
+                                selectedMarkerRef.current = el;
+
+                                const rect = el.getBoundingClientRect();
+                                setCardPosition({
+                                    x: rect.left + rect.width / 2,
+                                    y: rect.top,
+                                });
+                            });
+                            const lat = typeof d[j].lat === 'number' ? d[j].lat : parseFloat(d[j].lat);
+                            const lng = typeof d[j].lng === 'number' ? d[j].lng : parseFloat(d[j].lng);
+
+                            const marker = new mapboxgl.Marker(el)
+                                .setLngLat([lng, lat])
+                                .addTo(mapRef.current!);
+                            markers.current.push(marker);
+
                         }
                     }
                 }
             }
         }
         ft2()
-        mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN || ""
-        mapRef.current = new mapboxgl.Map({
-            container: mapContainerRef.current,
-            center: [101.1644, 14.3014],
-            zoom: 15
-        });
-        return () => {
-            mapRef.current.remove()
-        }
-    }, [realtimeData1, realtimeData2])
 
+    }, [])
+
+    useEffect(() => {
+        if (realtimeData2) {
+            const da = realtimeData2.objects
+            console.log(da)
+            if (!mapRef.current) return;
+            for (let i in da) {
+                createThread(realtimeData2.image_path, da[i].lat, da[i].lng, da[i].size, da[i].obj_id, realtimeData2.timestamp, da[i].type, 'off')
+                // setMarker(da[i])
+                const el = setMarker(da[i])
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    setSelectedObject(da[i]);
+                    setImg(realtimeData2.image_path)
+                    selectedMarkerRef.current = el;
+
+                    const rect = el.getBoundingClientRect();
+                    setCardPosition({
+                        x: rect.left + rect.width / 2,
+                        y: rect.top,
+                    });
+                });
+                const lat = typeof da[i].lat === 'number' ? da[i].lat : parseFloat(da[i].lat);
+                const lng = typeof da[i].lng === 'number' ? da[i].lng : parseFloat(da[i].lng);
+
+                const marker = new mapboxgl.Marker(el)
+                    .setLngLat([lng, lat])
+                    .addTo(mapRef.current!);
+                markers.current.push(marker);
+                goTo([lng, lat])
+            }
+        }
+    }, [realtimeData2])
+    useEffect(() => {
+        if (realtimeData1) {
+            const da = realtimeData1.objects
+            console.log(da)
+            for (let i in da) {
+                createThread(realtimeData1.image_path, da[i].lat, da[i].lng, da[i].size, da[i].obj_id, realtimeData1.timestamp, da[i].type, 'def')
+                // setMarker(da[i])
+                const el = setMarker(da[i])
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    setSelectedObject(da[i]);
+                    setImg(realtimeData1.image_path)
+                    selectedMarkerRef.current = el;
+
+                    const rect = el.getBoundingClientRect();
+                    setCardPosition({
+                        x: rect.left + rect.width / 2,
+                        y: rect.top,
+                    });
+                });
+                const lat = typeof da[i].lat === 'number' ? da[i].lat : parseFloat(da[i].lat);
+                const lng = typeof da[i].lng === 'number' ? da[i].lng : parseFloat(da[i].lng);
+
+                const marker = new mapboxgl.Marker(el)
+                    .setLngLat([lng, lat])
+                    .addTo(mapRef.current!);
+                markers.current.push(marker);
+                goTo([lng, lat])
+            }
+        }
+    }, [realtimeData1])
+
+
+
+    useEffect(() => {
+        if (!mapRef.current || !selectedMarkerRef.current) return;
+
+        const updateCardPosition = () => {
+            if (selectedMarkerRef.current) {
+                const rect = selectedMarkerRef.current.getBoundingClientRect();
+                setCardPosition({
+                    x: rect.left + rect.width / 2,
+                    y: rect.top,
+                });
+            }
+        };
+
+        mapRef.current.on('move', updateCardPosition);
+        mapRef.current.on('zoom', updateCardPosition);
+
+        return () => {
+            mapRef.current?.off('move', updateCardPosition);
+            mapRef.current?.off('zoom', updateCardPosition);
+        };
+    }, [selectedObject]);
+    // const divElement1 = document.getElementById('off-thread');
+    // if (divElement1) {
+    //     divElement1.scrollTop = -100000;
+    // }
+    // const divElement2 = document.getElementById('def-thread');
+    // if (divElement2) {
+    //     divElement2.scrollTop = -100000;
+    // }
 
     return (
         <>
+            <style>
+                {`
+          @keyframes pulse {
+            0% {
+              transform: translate(-50%, -50%) scale(0.5);
+              opacity: 0.8;
+            }
+            50% {
+              transform: translate(-50%, -50%) scale(1.2);
+              opacity: 0.4;
+            }
+            100% {
+              transform: translate(-50%, -50%) scale(1.8);
+              opacity: 0;
+            }
+          }
+        `}
+            </style>
             <div id="content-container">
                 <div id="top-container">
                     <div id="left-def">
@@ -107,7 +312,12 @@ export default function Integrate() {
                         </div>
                     </div>
                     <div id="inte-maps">
+                        <div className="test">
+                            <button className='view1' onClick={() => { goTo(getMapCenter('defence')) }}>defence</button>
+                            <button className='view2' onClick={() => { goTo(getMapCenter('offence')) }}>offence</button>
+                        </div>
                         <div id='map-container' ref={mapContainerRef} />
+
                     </div>
                     <div id="right-off">
                         <div className='head-content' id="off-head">Offensive</div>
@@ -116,8 +326,70 @@ export default function Integrate() {
                         </div>
                     </div>
                 </div>
-                <div id='bottom-container'>
+                {selectedObject && cardPosition && (
+                    <Box
+                        sx={{
+                            position: 'fixed',
+                            left: cardPosition.x,
+                            top: cardPosition.y,
+                            transform: 'translate(-50%, -100%)',
+                            zIndex: 0,
+                            mb: 1,
+                        }}
+                    >
+                        {/* ปุ่มปิด popup */}
+                        <IconButton
+                            onClick={handleClose}
+                            sx={{
+                                position: 'absolute',
+                                top: 8,
+                                right: 8,
+                                backgroundColor: 'rgba(0, 0, 0, 0.6)',
+                                color: 'white',
+                                zIndex: 1,
+                                '&:hover': {
+                                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                                },
+                            }}
+                        >
+                            <Icon icon="mdi:close" width={16} />
+                        </IconButton>
 
+                        <DetectionPopup object={selectedObject} imagePath={imagePath} />
+                    </Box>
+                )}
+                <div id='bottom-container'>
+                    <div className="top-chat">
+                        <div className="left-chat">
+                            command
+                        </div>
+                    </div>
+                    <div className="content-chat">
+                        <div className="log-chat">
+                            <div className="record-chat">
+                                <span className='log'>12:39:34 12Wed2025 user1</span> &gt;hello
+                            </div>
+                            <div className="record-chat">
+                                <span className='log'>12:39:34 12Wed2025 user1</span> &gt;hello
+                            </div>
+                            <div className="record-chat">
+                                <span className='log'>12:39:34 12Wed2025 user1</span> &gt;hello
+                            </div>
+                            <div className="record-chat">
+                                <span className='log'>12:39:34 12Wed2025 user1</span> &gt;hello
+                            </div>
+                            <div className="record-chat">
+                                <span className='log'>12:39:34 12Wed2025 user1</span> &gt;hello
+                            </div>
+                            <div className="record-chat">
+                                <span className='log'>12:39:34 12Wed2025 user1</span> &gt;hello
+                            </div>
+                        </div>
+                        <div className="chat-input">
+                            <textarea id="input-chat" placeholder='message' />
+                            <button id="send-com">send command</button>
+                        </div>
+                    </div>
                 </div>
             </div>
 

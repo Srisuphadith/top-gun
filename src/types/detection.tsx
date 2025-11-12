@@ -17,3 +17,21 @@ export interface DetectionEvent {
         size: string;
     }>;
 }
+export interface makerObj {
+
+    obj_id: string;
+    type: string;
+    lat: number;
+    lng: number;
+    objective: string;
+    size: string;
+
+}
+export interface DetectedObject {
+  obj_id: string;      // รหัสประจำตัววัตถุ เช่น "obj_001"
+  type: string;        // ประเภทวัตถุ เช่น "drone", "person", "car"
+  lat: number;         // พิกัด Latitude
+  lng: number;         // พิกัด Longitude
+  objective: string;   // วัตถุประสงค์ เช่น "unknown", "our", "enemy"
+  size: string;        // ขนาดวัตถุ เช่น "small", "medium", "large"
+}

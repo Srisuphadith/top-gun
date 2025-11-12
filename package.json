@@ -10,7 +10,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@emotion/styled": "^11.14.1",
     "@googlemaps/markerclusterer": "^2.6.2",
+    "@iconify/react": "^6.0.2",
+    "@mui/material": "^7.3.5",
+    "@mui/styled-engine": "^7.3.5",
     "@vis.gl/react-google-maps": "^1.7.1",
     "date-fns": "^4.1.0",
     "fns": "^1.0.0",
