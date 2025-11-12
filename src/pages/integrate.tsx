@@ -361,7 +361,7 @@ export default function Integrate() {
                         </div>
                     </div>
                     <div id="inte-maps">
-                        <div className="test">
+                        <div className="change-view">
                             <button className='view1' onClick={() => { goTo(getMapCenter('defence')) }}>defence</button>
                             <button className='view2' onClick={() => { goTo(getMapCenter('offence')) }}>offence</button>
                         </div>
@@ -417,8 +417,11 @@ export default function Integrate() {
                             if (!res.ok) return
                             const data = await res.json()
                             if (data.success) navigate('/')
-                        }}>Logout</button>
-                        <p>hello {user}</p>
+                        }} id ="logout">Logout</button>
+                        <div id="name">
+                            Hello {user}
+                        </div>
+                        
                     </div>
                     <div className="content-chat" >
                         <div className="log-chat" id="insert-chat">

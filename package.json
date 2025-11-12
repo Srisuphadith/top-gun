@@ -3,8 +3,12 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "workspaces": ["top-gun-backend"],
   "scripts": {
-    "dev": "vite",
+    "dev": "concurrently -n \"SERVER,CLIENT,DB\" -c \"bgBlue.bold,bgMagenta.bold,bgRed.bold\" \"bun run dev:server\" \"bun run dev:client\" \"bun run dev:db\"",
+    "dev:client": "vite",
+    "dev:server": "bun run --filter top-gun-backend dev",
+    "dev:db": "bun x json-server --watch db.json -p 2222",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview"
@@ -16,6 +20,7 @@
     "@mui/material": "^7.3.5",
     "@mui/styled-engine": "^7.3.5",
     "@vis.gl/react-google-maps": "^1.7.1",
+    "concurrently": "^9.2.1",
     "date-fns": "^4.1.0",
     "fns": "^1.0.0",
     "mapbox-gl": "^3.16.0",

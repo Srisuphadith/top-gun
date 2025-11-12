@@ -86,7 +86,7 @@
     height: fit-content;
     border-radius: 10px;
     background-color: #22333B;
-    border: rgb(96, 255, 44) 2px solid;
+    border: rgb(193, 193, 193) 2px solid;
     display: flex;
     flex-direction: column;
     padding-top: 5%;
@@ -108,7 +108,7 @@
     height: 90%;
     width: 90%;
     border-radius: 10px;
-    border: rgb(96, 255, 44) 3px solid;
+    border: rgb(193, 193, 193) 3px solid;
 }
 
 #left-obj {
@@ -135,7 +135,7 @@
     z-index: -1;
 }
 
-.test {
+.change-view {
 
     height: 5%;
     background-color: rgb(255, 255, 255);
@@ -147,6 +147,7 @@
     display: flex;
     justify-content: center;
     border-radius: 0px 0px 30px 30px;
+    border: #ffffff 2px solid;
 
 }
 
@@ -154,12 +155,19 @@
     width: 100%;
     border-radius: 0px 0px 0px 30px;
 }
+.view1:hover{
+    background-color: #ffffff;
+    color: #0A0908;
+}
 
 .view2 {
     width: 100%;
     border-radius: 0px 0px 30px 0px;
 }
-
+.view2:hover{
+    background-color: #ffffff;
+    color: #0A0908;
+}
 #type-head {
     color: rgb(255, 116, 116);
     font-size: larger;
@@ -215,7 +223,7 @@
     display: flex;
     flex-direction: column;
     width: 50%;
-    height: 100%;
+    height: 90%;
     /* background-color: bisque; */
     /* padding: 10px; */
     justify-content: space-evenly;
@@ -234,10 +242,14 @@
     margin-left: 5%;
     margin-right: 5%;
     height: 30%;
+    padding: 0px 0px 0px 0px;
     text-align: center;
     align-content: center;
     color: rgb(96, 255, 44);
     background-image: linear-gradient(180deg,rgb(87, 87, 87),rgb(126, 126, 126));
+}
+#send-com:hover{
+    background-image: linear-gradient(180deg,rgb(126, 126, 126),rgb(87, 87, 87));
 }
 
 textarea {
@@ -248,4 +260,24 @@ textarea {
 }
 .log{
     color: rgb(96, 255, 44);
+}
+#name{
+    /* background-color: rgb(227, 215, 250); */
+    width: 20%;
+    height: 100%;
+    align-content: center;
+    padding-left: 2%;
+}
+#logout{
+    height: 100%;
+    /* background-color: red; */
+    padding: 0px 5px 0px 5px;
+    align-content: center;
+    background-color: rgb(255, 0, 0);
+    border: red 2px solid;
+    color: white;
+}
+#logout:hover{
+    background-color: rgb(255, 255, 255);
+    color: red;
 }
