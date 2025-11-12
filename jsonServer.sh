@@ -1,0 +1,1 @@
+bun x json-server --watch db.json -p 2222

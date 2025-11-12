@@ -93,3 +93,10 @@ button:focus-visible {
   align-content: center;
   background-color: #f25353;
 }
+#login-box{
+  margin-left: auto;
+  margin-right: auto;
+  display: flex;
+  flex-direction: column;
+  width: 30%;
+}

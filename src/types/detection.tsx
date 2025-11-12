@@ -35,3 +35,8 @@ export interface DetectedObject {
   objective: string;   // วัตถุประสงค์ เช่น "unknown", "our", "enemy"
   size: string;        // ขนาดวัตถุ เช่น "small", "medium", "large"
 }
+export interface messagePayload{
+    timestamp:Date;
+    messageText: string;
+    author: string
+}

@@ -1,5 +1,5 @@
 
-import { useRef, useEffect, useState } from 'react'
+import { useRef, useEffect, useState, use } from 'react'
 import { useSocket } from '../hooks/useSocket'
 //mapbox
 import mapboxgl from 'mapbox-gl'
@@ -8,13 +8,14 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 import { Icon } from '@iconify/react';
 import { Box, IconButton } from '@mui/material';
 //type
-import { type DetectedObject } from '../types/detection';
+import { type DetectedObject, type messagePayload } from '../types/detection';
 //component
 import createThread from '../component/createThread';
 import setMarker from '../component/mapCom';
 import DetectionPopup from './DetectionPopup';
 //css
 import '../integrate.css'
+import { useNavigate } from 'react-router-dom';
 //constant
 const cameraId1 = import.meta.env.VITE_CAM_ID_OFFENSE || ""; //cam1
 const cam1Token = import.meta.env.VITE_CAM_TOKEN_OFFENSE || "";
@@ -50,7 +51,22 @@ async function uav_detect(cam_id: string, token: string) {
     })
     return res
 }
-
+async function checkAPI() {
+    const res = await fetch('http://localhost:3000/api/check', {
+        headers: { "Content-Type": "application/json" },
+        method: "POST",
+        credentials: "include",
+    })
+    return res
+}
+async function logoutAPI() {
+    const res = await fetch('http://localhost:3000/api/logout', {
+        headers: { "Content-Type": "application/json" },
+        method: "GET",
+        credentials: "include",
+    })
+    return res
+}
 
 
 export default function Integrate() {
@@ -63,7 +79,26 @@ export default function Integrate() {
     const [isEnabled, setIsEnabled] = useState(true);
     const [imagePath, setImg] = useState();
     const { socket, realtimeData1, realtimeData2, isConnected } = useSocket(cameraId1, cameraId2, isEnabled);
+    const [message, setMess] = useState<messagePayload>(null);
+    const [user, setUser] = useState("");
     mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN || ""
+    const navigate = useNavigate()
+    const handleMessage = () => {
+        const text = document.getElementById('input-chat')
+        if (!text) return
+        const data = { timestamp: Date(), messageText: text.value, author: user }
+        setMess(data)
+        try {
+            fetch('http://localhost:2222/message', {
+                method: "POST",
+                body: JSON.stringify(data)
+            })
+        } catch (error) {
+            console.log(error)
+        }
+
+    }
+
     const handleClose = () => {
         setSelectedObject(null);
         setCardPosition(null);
@@ -73,37 +108,54 @@ export default function Integrate() {
         if (mapRef.current && cameraLocation) {
             mapRef.current.flyTo({
                 center: pos as [number, number],
-                zoom: 16,
+                zoom: 15,
                 duration: 200,
             });
         }
     }
-    // useEffect(() => {
-    //     if (mapRef.current && cameraLocation) {
-    //         mapRef.current.flyTo({
-    //             center: getMapCenter() as [number, number],
-    //             zoom: 16,
-    //             duration: 1000,
-    //         });
-    //     }
-    // }, [cameraLocation]);
+    useEffect(() => {
+        if (!message) return
+        if (message.messageText == "") return
+        const ins = document.createElement('div')
+        ins!.className = "record-chat"
+        ins!.innerHTML = `<span class="log">${message.timestamp} ${message.author}</span> &gt; ${message.messageText}`
+        document.getElementById('insert-chat')!.appendChild(ins)
+    }, [message])
 
     useEffect(() => {
+        (async () => {
+            try {
+                const res = await checkAPI()
+                if (!res.ok) { navigate('/') }
+                const data = await res.json()
+                console.log(data)
+                if (!data.success) { navigate('/') }
+                setUser(data.username)
+            } catch (error) {
+                navigate('/')
+            }
+
+            const res = await fetch('http://localhost:2222/message')
+            if (!res.ok) return
+            const data = await res.json()
+            data.forEach((u) => {
+                if (typeof u == 'object') {
+                    const ins = document.createElement('div')
+                    ins!.className = "record-chat"
+                    ins!.innerHTML = `<span class="log">${u.timestamp} ${u.author}</span> &gt; ${u.messageText}`
+                    document.getElementById('insert-chat')!.appendChild(ins)
+                }
+            });
+
+        })();
+
+
         mapRef.current = new mapboxgl.Map({
             container: mapContainerRef.current,
             style: 'mapbox://styles/mapbox/satellite-streets-v12',
             center: getMapCenter(cameraLocation) as [number, number],
-            zoom: 16,
+            zoom: 15,
         });
-        return () => {
-            mapRef.current.remove()
-        }
-    }, [])
-
-    useEffect(() => {
-
-        // markers.current.forEach((marker) => marker.remove());
-        // markers.current = [];
         const ft1 = async () => {
             const res = await uav_detect(cameraId1, cam1Token)
             if (res.ok && !realtimeData1) {
@@ -182,10 +234,14 @@ export default function Integrate() {
             }
         }
         ft2()
-
+        return () => {
+            mapRef.current.remove()
+        }
     }, [])
 
     useEffect(() => {
+        markers.current.forEach((marker) => marker.remove());
+        markers.current = [];
         if (realtimeData2) {
             const da = realtimeData2.objects
             console.log(da)
@@ -218,6 +274,8 @@ export default function Integrate() {
         }
     }, [realtimeData2])
     useEffect(() => {
+        markers.current.forEach((marker) => marker.remove());
+        markers.current = [];
         if (realtimeData1) {
             const da = realtimeData1.objects
             console.log(da)
@@ -272,15 +330,6 @@ export default function Integrate() {
             mapRef.current?.off('zoom', updateCardPosition);
         };
     }, [selectedObject]);
-    // const divElement1 = document.getElementById('off-thread');
-    // if (divElement1) {
-    //     divElement1.scrollTop = -100000;
-    // }
-    // const divElement2 = document.getElementById('def-thread');
-    // if (divElement2) {
-    //     divElement2.scrollTop = -100000;
-    // }
-
     return (
         <>
             <style>
@@ -363,31 +412,21 @@ export default function Integrate() {
                         <div className="left-chat">
                             command
                         </div>
+                        <button onClick={async () => {
+                            const res = await logoutAPI()
+                            if (!res.ok) return
+                            const data = await res.json()
+                            if (data.success) navigate('/')
+                        }}>Logout</button>
+                        <p>hello {user}</p>
                     </div>
-                    <div className="content-chat">
-                        <div className="log-chat">
-                            <div className="record-chat">
-                                <span className='log'>12:39:34 12Wed2025 user1</span> &gt;hello
-                            </div>
-                            <div className="record-chat">
-                                <span className='log'>12:39:34 12Wed2025 user1</span> &gt;hello
-                            </div>
-                            <div className="record-chat">
-                                <span className='log'>12:39:34 12Wed2025 user1</span> &gt;hello
-                            </div>
-                            <div className="record-chat">
-                                <span className='log'>12:39:34 12Wed2025 user1</span> &gt;hello
-                            </div>
-                            <div className="record-chat">
-                                <span className='log'>12:39:34 12Wed2025 user1</span> &gt;hello
-                            </div>
-                            <div className="record-chat">
-                                <span className='log'>12:39:34 12Wed2025 user1</span> &gt;hello
-                            </div>
+                    <div className="content-chat" >
+                        <div className="log-chat" id="insert-chat">
+
                         </div>
                         <div className="chat-input">
                             <textarea id="input-chat" placeholder='message' />
-                            <button id="send-com">send command</button>
+                            <button id="send-com" onClick={handleMessage}>send command</button>
                         </div>
                     </div>
                 </div>
