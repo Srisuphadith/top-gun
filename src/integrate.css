@@ -270,6 +270,7 @@ textarea {
     height: 100%;
     align-content: center;
     padding-left: 2%;
+    color: #33ffcc;
 }
 #logout{
     height: 100%;
@@ -309,4 +310,7 @@ textarea {
 #data-container{
     background-color: aliceblue;
     display: none;
+}
+.author{
+    color: #33ffcc;
 }

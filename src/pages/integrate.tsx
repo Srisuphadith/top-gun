@@ -93,7 +93,8 @@ export default function Integrate() {
     const handleMessage = () => {
         const text = document.getElementById('input-chat')
         if (!text) return
-        const data = { timestamp: Date(), messageText: text.value, author: user }
+        if(text!.value == "") return
+        const data = { timestamp: Date(), messageText: text!.value, author: user }
         setMess(data)
         try {
             fetch(import.meta.env.VITE_DB_URL || "", {
@@ -125,7 +126,7 @@ export default function Integrate() {
         if (message.messageText == "") return
         const ins = document.createElement('div')
         ins!.className = "record-chat"
-        ins!.innerHTML = `<span class="log">${message.timestamp} ${message.author}</span> &gt; ${message.messageText}`
+        ins!.innerHTML = `<span class="log">${message.timestamp}</span> <span class="author">${message.author}</span> &gt; ${message.messageText}`
         document.getElementById('insert-chat')!.appendChild(ins)
     }, [message])
 
@@ -149,7 +150,7 @@ export default function Integrate() {
                 if (typeof u == 'object') {
                     const ins = document.createElement('div')
                     ins!.className = "record-chat"
-                    ins!.innerHTML = `<span class="log">${u.timestamp} ${u.author}</span> &gt; ${u.messageText}`
+                    ins!.innerHTML = ins!.innerHTML = `<span class="log">${u.timestamp}</span> <span class="author">${u.author}</span> &gt; ${u.messageText}`
                     document.getElementById('insert-chat')!.appendChild(ins)
                 }
             });
