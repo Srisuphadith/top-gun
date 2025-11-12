@@ -6,10 +6,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { getRecentDetections } from '../api/detection';
 
-export const useDetections = (camId: string, token: string, enabled: boolean) => {
+export const useDetections = (camId: string, token: string, enabled: boolean, instanceId?: string) => {
   return useQuery({
     // unique key สำหรับ cache เมื่อ camId เปลี่ยน จะถือว่าเป็น query ใหม่
-    queryKey: ['detections', camId],
+    queryKey: ['detections', camId, instanceId, enabled],
 
     // ฟังก์ชันที่จะเรียก API
     queryFn: () => getRecentDetections(camId, token),

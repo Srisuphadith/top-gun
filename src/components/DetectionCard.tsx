@@ -17,16 +17,17 @@ import { formatThaiDateTime } from '../utils/dateFormat';
 
 interface DetectionCardProps {
   detection: DetectionEvent;
+  onClick?: () => void;
 }
 
-const DetectionCard = ({ detection }: DetectionCardProps) => {
+const DetectionCard = ({ detection, onClick }: DetectionCardProps) => {
   // สร้าง URL ของรูปภาพ
   const imageUrl = detection.image_path.startsWith('/images/') 
     ? detection.image_path // Local images in public folder
     : `${import.meta.env.VITE_API_BASE_URL.replace('/api', '')}${detection.image_path}`; // API images
 
   return (
-    <Card sx={{ mb: 2 }}>
+    <Card sx={{ mb: 2, cursor: onClick ? 'pointer' : 'default' }} onClick={onClick}>
       {/* รูปภาพด้านบน */}
       <Box sx={{ width: '100%', height: 150 }}>
         <Box

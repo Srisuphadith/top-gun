@@ -3,10 +3,9 @@
  * รวม: แผนที่, และ feed ของ detection cards สำหรับ Offence Camera
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
-  Container,
-  Grid,
   Paper,
   TextField,
   Button,
@@ -16,15 +15,25 @@ import {
   CircularProgress,
   Stack,
   Chip,
+  styled,
+  AppBar,
+  Toolbar,
+  Grid,
+  Card,
+  CardContent
 } from '@mui/material';
 import { Icon } from '@iconify/react';
 import { useDetections } from '../hooks/useDetections';
 import { useSocket } from '../hooks/useSocket';
 import { type DetectionEvent } from '../types/detection';
-import DetectionCard from '../components/DetectionCard';
-import MapComponent from '../components/MapComponent';
+//import DetectionCard from '../components/DetectionCard';
+import ObjectCard from '../components/ObjectCard';
+import MapComponent, { type MapComponentRef } from '../components/MapComponent';
 
 const OffenceDashboard = () => {
+  const navigate = useNavigate();
+  const mapRef = useRef<MapComponentRef>(null);
+  
   // State สำหรับ form inputs
   const [camId, setCamId] = useState(import.meta.env.VITE_OFFENCE_CAMERA_ID || '');
   const [token, setToken] = useState(import.meta.env.VITE_OFFENCE_CAMERA_TOKEN || '');
@@ -74,6 +83,17 @@ const OffenceDashboard = () => {
   const allObjects = allDetections
   .flatMap(detection => detection.objects);
 
+  // สร้าง array ของ objects พร้อมข้อมูล detection
+  const objectsWithDetectionInfo = allDetections.flatMap(detection => 
+    detection.objects.map(obj => ({
+      ...obj,
+      detectionId: detection.id,
+      imagePath: detection.image_path,
+      timestamp: detection.timestamp,
+      camId: detection.cam_id
+    }))
+  );
+
   
   console.log('All detections:', allDetections);
   console.log('All objects for map:', allObjects);
@@ -83,49 +103,104 @@ const OffenceDashboard = () => {
   const cameraLocation = latestDetection?.camera?.location;
   const latestImagePath = latestDetection?.image_path;
 
+
+
+
+  const CustomButton = styled(Button)({
+  backgroundColor: "green",
+  color: "#fff",
+  "&:hover": {
+    backgroundColor: "red",
+  },
+  });
+
   return (
-    <Box sx={{ 
-      minHeight: '100vh', 
-      width: '100vw', 
-      display: 'flex', 
-      flexDirection: 'column',
-      p: 2
-    }}>
-      {/* Header */}
-      <Typography variant="h4" gutterBottom align="center">
-        ⚔️ TESA Offence - Our Forces
-      </Typography>
+    <Box sx={{ minHeight: '100vh', width: '100vw' }}>
+      {/* Navbar */}
+      <AppBar position="static" sx={{ mb: 2 }}>
+        <Toolbar>
+          {/* Left side - Title */}
+          <Typography variant="h6" sx={{ flexGrow: 1 }}>
+            ⚔️ TESA Offence - Our Forces
+          </Typography>
+          
+          {/* Right side - Controls */}
+          <Stack direction="row" spacing={2} alignItems="center">
 
-      {/* Control Panel */}
-      <Paper sx={{ p: 3, mb: 3 }}>
-        <Typography variant="h6" gutterBottom>
-          Our Forces Control
-        </Typography>
-        
-        <Stack direction="row" spacing={2}>
-          {!isStarted ? (
-            <Button
+            <CustomButton
               variant="contained"
-              onClick={handleStart}
-              startIcon={<Icon icon="mdi:play" />}
+              onClick={() => navigate('/multi-offence')}
+              startIcon={<Icon icon="mdi:shield" />}
+              sx={{ bgcolor: 'rgba(255,255,255,0.1)', '&:hover': { bgcolor: 'rgba(255,255,255,0.2)' } }}
             >
-              Start Monitoring
-            </Button>
-          ) : (
-            <Button
-              variant="outlined"
-              color="error"
-              onClick={handleStop}
-              startIcon={<Icon icon="mdi:stop" />}
-            >
-              Stop
-            </Button>
-          )}
-        </Stack>
+              MultiOffence DashBoard
+            </CustomButton>
 
+
+            <CustomButton
+              variant="contained"
+              onClick={() => navigate('/defence')}
+              startIcon={<Icon icon="mdi:shield" />}
+              sx={{ bgcolor: 'rgba(255,255,255,0.1)', '&:hover': { bgcolor: 'rgba(255,255,255,0.2)' } }}
+            >
+              Defence Monitor
+            </CustomButton>
+            
+            <TextField
+              size="small"
+              label="Camera ID"
+              value={camId}
+              onChange={(e) => setCamId(e.target.value)}
+              disabled={isStarted}
+              sx={{ 
+                '& .MuiOutlinedInput-root': { bgcolor: 'rgba(255,255,255,0.1)' },
+                '& .MuiInputLabel-root': { color: 'rgba(255,255,255,0.7)' },
+                '& .MuiOutlinedInput-input': { color: 'white' }
+              }}
+            />
+            
+            <TextField
+              size="small"
+              label="Camera Token"
+              type="password"
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+              disabled={isStarted}
+              sx={{ 
+                '& .MuiOutlinedInput-root': { bgcolor: 'rgba(255,255,255,0.1)' },
+                '& .MuiInputLabel-root': { color: 'rgba(255,255,255,0.7)' },
+                '& .MuiOutlinedInput-input': { color: 'white' }
+              }}
+            />
+            
+            {!isStarted ? (
+              <Button
+                variant="contained"
+                onClick={handleStart}
+                startIcon={<Icon icon="mdi:play" />}
+                disabled={!camId || !token}
+                sx={{ bgcolor: 'success.main', '&:hover': { bgcolor: 'success.dark' } }}
+              >
+                Start
+              </Button>
+            ) : (
+              <Button
+                variant="contained"
+                color="error"
+                onClick={handleStop}
+                startIcon={<Icon icon="mdi:stop" />}
+              >
+                Stop
+              </Button>
+            )}
+          </Stack>
+        </Toolbar>
+      </AppBar>
+
+      <Box sx={{ p: 2 }}>
         {/* Status Indicators */}
         {isStarted && (
-          <Box sx={{ mt: 2 }}>
+          <Paper sx={{ p: 2, mb: 2 }}>
             <Stack direction="row" spacing={2}>
               <Chip
                 icon={<Icon icon="mdi:api" />}
@@ -146,25 +221,180 @@ const OffenceDashboard = () => {
                 variant="outlined"
               />
             </Stack>
-          </Box>
+          </Paper>
         )}
-      </Paper>
 
-      {/* Error Display */}
-      {error && (
-        <Alert severity="error" sx={{ mb: 3 }}>
-          Failed to load data: {error.message}
-        </Alert>
-      )}
+        {/* Error Display */}
+        {error && (
+          <Alert severity="error" sx={{ mb: 3 }}>
+            Failed to load data: {error.message}
+          </Alert>
+        )}
 
-      {/* Main Content */}
-      {isStarted && (
-        <Box sx={{ display: 'flex', gap: 3, flex: 1 }}>
-          {/* Map Section - 80% */}
+        {/* Main Content */}
+        {isStarted && (
+          <Box sx={{ display: 'flex', gap: 3, flex: 1 }}>
+          {/* Analytics and Map Section - 75% */}
           <Box sx={{ width: '75%' }}>
-            <Paper sx={{ p: 2, height: 'calc(100vh-100)' }}>
+            {/* Analytics Dashboard */}
+            <Paper sx={{ p: 2, height: 'calc(40vh - 50px)', mb: 2 }}>
               <Typography variant="h6" gutterBottom>
-                📍 Our Forces Detection Map
+                📊 Offence Analytics
+              </Typography>
+              
+              <Grid container spacing={2} sx={{ height: 'calc(40vh - 140px)' }}>
+                {/* Detection Stats */}
+                <Grid item xs={6}>
+                  <Card sx={{ height: '100%', bgcolor: 'error.light', color: 'white' }}>
+                    <CardContent sx={{ textAlign: 'center', py: 3 }}>
+                      <Icon icon="mdi:target" width={40} />
+                      <Typography variant="h4" fontWeight="bold">
+                        {objectsWithDetectionInfo.length}
+                      </Typography>
+                      <Typography variant="body2">
+                        Total Objects Detected
+                      </Typography>
+                    </CardContent>
+                  </Card>
+                </Grid>
+                
+                {/* Active Status */}
+                <Grid item xs={6}>
+                  <Card sx={{ height: '100%', bgcolor: 'warning.light', color: 'white' }}>
+                    <CardContent sx={{ textAlign: 'center', py: 3 }}>
+                      <Icon icon="mdi:sword" width={40} />
+                      <Typography variant="h4" fontWeight="bold">
+                        {isConnected ? 'ACTIVE' : 'OFFLINE'}
+                      </Typography>
+                      <Typography variant="body2">
+                        Offence Status
+                      </Typography>
+                    </CardContent>
+                  </Card>
+                </Grid>
+                
+                {/* Object Types Pie Chart */}
+                <Grid item xs={6}>
+                  <Card sx={{ height: '100%' }}>
+                    <CardContent>
+                      <Typography variant="subtitle2" gutterBottom>
+                        🎯 Object Types Distribution
+                      </Typography>
+                      {(() => {
+                        const typeCounts = objectsWithDetectionInfo.reduce((acc, obj) => {
+                          acc[obj.type] = (acc[obj.type] || 0) + 1;
+                          return acc;
+                        }, {} as Record<string, number>);
+                        
+                        const colors = {
+                          person: '#2196F3',
+                          car: '#4CAF50', 
+                          truck: '#FF9800',
+                          bike: '#9C27B0',
+                          drone: '#F44336',
+                          default: '#757575'
+                        };
+                        
+                        const total = Object.values(typeCounts).reduce((sum, count) => sum + count, 0);
+                        
+                        if (total === 0) {
+                          return (
+                            <Box sx={{ textAlign: 'center', py: 2 }}>
+                              <Typography variant="caption" color="text.secondary">
+                                No data
+                              </Typography>
+                            </Box>
+                          );
+                        }
+                        
+                        let cumulativePercentage = 0;
+                        const segments = Object.entries(typeCounts).map(([type, count]) => {
+                          const percentage = (count / total) * 100;
+                          const startAngle = cumulativePercentage * 3.6;
+                          cumulativePercentage += percentage;
+                          const endAngle = cumulativePercentage * 3.6;
+                          
+                          return {
+                            type,
+                            count,
+                            percentage,
+                            color: colors[type as keyof typeof colors] || colors.default,
+                            startAngle,
+                            endAngle
+                          };
+                        });
+                        
+                        return (
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                            <Box sx={{ 
+                              width: 80, 
+                              height: 80, 
+                              borderRadius: '50%',
+                              background: `conic-gradient(${
+                                segments.map(seg => 
+                                  `${seg.color} ${seg.startAngle}deg ${seg.endAngle}deg`
+                                ).join(', ')
+                              })`,
+                              flexShrink: 0
+                            }} />
+                            
+                            <Box sx={{ flex: 1, maxHeight: 100, overflowY: 'auto' }}>
+                              {segments.map(({ type, count, percentage, color }) => (
+                                <Box key={type} sx={{ display: 'flex', alignItems: 'center', mb: 0.5 }}>
+                                  <Box sx={{ 
+                                    width: 8, 
+                                    height: 8, 
+                                    bgcolor: color, 
+                                    borderRadius: '50%',
+                                    mr: 1,
+                                    flexShrink: 0
+                                  }} />
+                                  <Typography variant="caption" sx={{ fontSize: '0.65rem' }}>
+                                    {type}: {count} ({percentage.toFixed(1)}%)
+                                  </Typography>
+                                </Box>
+                              ))}
+                            </Box>
+                          </Box>
+                        );
+                      })()}
+                    </CardContent>
+                  </Card>
+                </Grid>
+                
+                {/* Objective Status */}
+                <Grid item xs={6}>
+                  <Card sx={{ height: '100%' }}>
+                    <CardContent>
+                      <Typography variant="subtitle2" gutterBottom>
+                        ⚡ Objective Status
+                      </Typography>
+                      {(() => {
+                        const objectiveCounts = objectsWithDetectionInfo.reduce((acc, obj) => {
+                          acc[obj.objective] = (acc[obj.objective] || 0) + 1;
+                          return acc;
+                        }, {} as Record<string, number>);
+                        
+                        return Object.entries(objectiveCounts).map(([objective, count]) => (
+                          <Chip
+                            key={objective}
+                            label={`${objective}: ${count}`}
+                            size="small"
+                            color={objective === 'enemy' ? 'error' : objective === 'our' ? 'success' : 'default'}
+                            sx={{ mr: 1, mb: 1 }}
+                          />
+                        ));
+                      })()}
+                    </CardContent>
+                  </Card>
+                </Grid>
+              </Grid>
+            </Paper>
+            
+            {/* Map Section */}
+            <Paper sx={{ p: 2, height: 'calc(60vh - 50px)' }}>
+              <Typography variant="h6" gutterBottom>
+                📍 Our Forces Detection Map ({allObjects.length} objects)
               </Typography> 
               
               {isLoading ? (
@@ -172,8 +402,9 @@ const OffenceDashboard = () => {
                   <CircularProgress />
                 </Box>
               ) : (
-                <Box sx={{ height: 'calc(100vh)' }}>
+                <Box sx={{ height: 'calc(60vh - 130px)' }}>
                   <MapComponent
+                    ref={mapRef}
                     objects={allObjects}
                     imagePath={latestImagePath}
                     cameraLocation={cameraLocation}
@@ -187,7 +418,7 @@ const OffenceDashboard = () => {
           <Box sx={{ width: '25%' }}>
             <Paper sx={{ p: 2, height: 'calc(100vh - 200px)', overflow: 'hidden' }}>
               <Typography variant="h6" gutterBottom>
-                📡 Our Forces Detection Feed
+                📡 Individual Objects ({objectsWithDetectionInfo.length})
               </Typography>
               
               <Box sx={{ height: 'calc(100vh - 280px)', overflowY: 'auto' }}>
@@ -206,10 +437,16 @@ const OffenceDashboard = () => {
                 ) : (
                   <>
                     <Typography variant="caption" sx={{ mb: 1, display: 'block' }}>
-                      Showing {allDetections.length} detections
+                      Showing {objectsWithDetectionInfo.length} objects
                     </Typography>
-                    {allDetections.map((detection) => (
-                      <DetectionCard key={detection.id} detection={detection} />
+                    {objectsWithDetectionInfo.map((obj) => (
+                      <ObjectCard 
+                        key={`${obj.detectionId}-${obj.obj_id}`}
+                        object={obj}
+                        onClick={() => {
+                          mapRef.current?.easeToObject(obj.obj_id);
+                        }}
+                      />
                     ))}
                   </>
                 )}
@@ -217,22 +454,23 @@ const OffenceDashboard = () => {
                 
               </Box>
             </Paper>
+            </Box>
           </Box>
-        </Box>
-      )}
+        )}
 
-      {/* Welcome Message */}
-      {!isStarted && (
-        <Paper sx={{ p: 4, textAlign: 'center' }}>
-          <Icon icon="mdi:sword" width={64} color="#d32f2f" />
-          <Typography variant="h6" sx={{ mt: 2, mb: 1 }}>
-            Welcome to TESA Offence Dashboard
-          </Typography>
-          <Typography color="text.secondary">
-            Enter Camera ID and Token to monitor our forces and offensive operations in real-time
-          </Typography>
-        </Paper>
-      )}
+        {/* Welcome Message */}
+        {!isStarted && (
+          <Paper sx={{ p: 4, textAlign: 'center' }}>
+            <Icon icon="mdi:sword" width={64} color="#d32f2f" />
+            <Typography variant="h6" sx={{ mt: 2, mb: 1 }}>
+              Welcome to TESA Offence Dashboard
+            </Typography>
+            <Typography color="text.secondary">
+              Enter Camera ID and Token in the navbar above to monitor our forces and offensive operations in real-time
+            </Typography>
+          </Paper>
+        )}
+      </Box>
     </Box>
   );
 };
