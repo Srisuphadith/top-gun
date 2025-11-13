@@ -96,7 +96,7 @@ export default function Integrate() {
     const [selectedObject, setSelectedObject] = useState<DetectedObject | null>(null);
     const [cardPosition, setCardPosition] = useState<{ x: number; y: number } | null>(null);
     const markers = useRef<mapboxgl.Marker[]>([]);
-    
+
     const markers1 = useRef<mapboxgl.Marker[]>([]);
     const [isEnabled, setIsEnabled] = useState(true);
     const [imagePath, setImg] = useState();
@@ -226,7 +226,7 @@ export default function Integrate() {
                         // get array object
                         for (let j in d) {
                             // loop array object
-                            const cn = createThread(his[i].image_path, d[j].lat, d[j].lng, d[j].size, d[j].obj_id, his[i].timestamp, d[j].type,d[j].objective, 'def')
+                            const cn = createThread(his[i].image_path, d[j].lat, d[j].lng, d[j].size, d[j].obj_id, his[i].timestamp, d[j].type, d[j].objective, 'def')
                             cn!.addEventListener('click', () => {
                                 goTo([d[j].lng, d[j].lat], ZOOM)
                             })
@@ -266,7 +266,7 @@ export default function Integrate() {
                     for (let i in his) {
                         const d = his[i].objects
                         for (let j in d) {
-                            const cn = createThread(his[i].image_path, d[j].lat, d[j].lng, d[j].size, d[j].obj_id, his[i].timestamp, d[j].type,d[j].objective, 'off')
+                            const cn = createThread(his[i].image_path, d[j].lat, d[j].lng, d[j].size, d[j].obj_id, his[i].timestamp, d[j].type, d[j].objective, 'off')
                             cn!.addEventListener('click', () => {
                                 goTo([d[j].lng, d[j].lat], ZOOM)
                             })
@@ -309,7 +309,7 @@ export default function Integrate() {
             // console.log(da)
             if (!mapRef.current) return;
             for (let i in da) {
-                createThread(realtimeData2.image_path, da[i].lat, da[i].lng, da[i].size, da[i].obj_id, realtimeData2.timestamp, da[i].type,da[i].objective, 'off')
+                createThread(realtimeData2.image_path, da[i].lat, da[i].lng, da[i].size, da[i].obj_id, realtimeData2.timestamp, da[i].type, da[i].objective, 'off')
                 // setMarker(da[i])
                 const el = setMarker(da[i])
                 el.addEventListener('click', (e) => {
@@ -377,7 +377,7 @@ export default function Integrate() {
             const da = realtimeData1.objects
             // console.log(da)
             for (let i in da) {
-                createThread(realtimeData1.image_path, da[i].lat, da[i].lng, da[i].size, da[i].obj_id, realtimeData1.timestamp, da[i].type,da[i].objective, 'def')
+                createThread(realtimeData1.image_path, da[i].lat, da[i].lng, da[i].size, da[i].obj_id, realtimeData1.timestamp, da[i].type, da[i].objective, 'def')
                 // setMarker(da[i])
                 const el = setMarker(da[i])
                 el.addEventListener('click', (e) => {
@@ -429,8 +429,8 @@ export default function Integrate() {
                             'line-width': 4
                         }
                     });
-                     setlat(lat.toString())
-                setlng(lng.toString())
+                    setlat(lat.toString())
+                    setlng(lng.toString())
 
                 }
                 setlat(lat.toString())
@@ -509,8 +509,10 @@ export default function Integrate() {
                     </div>
                     <div id="inte-maps">
                         <div className="change-view">
-                            <button className='view1' onClick={() => { goTo(getMapCenter('defence'), ZOOM) }}>defence</button>
-                            <button className='view2' onClick={() => { goTo(getMapCenter('offence'), ZOOM) }}>offence</button>
+                            {/* <button className='view1' onClick={() => { goTo(getMapCenter('defence'), ZOOM) }}>defence</button>
+                            <button className='view2' onClick={() => { goTo(getMapCenter('offence'), ZOOM) }}>offence</button> */}
+                            <button className='view1' onClick={() => { navigate('/defence') }}>defence</button>
+                            <button className='view2' onClick={() => { navigate('/offence')}}>offence</button>
                         </div>
                         <div id='map-container' ref={mapContainerRef} />
 

@@ -1,7 +1,7 @@
 #content-container {
     display: flex;
     flex-direction: column;
-    /* width: 100%; */
+    width: 100vw;
     height: 100vh;
 }
 
@@ -94,7 +94,7 @@
 }
 
 #def-head {
-    width: 97%;
+    width: 100%;
     background-color: rgb(86, 86, 255);
     display: flex;
     text-align: center;
@@ -103,7 +103,7 @@
 }
 
 #off-head {
-    width: 97%;
+    width: 100%;
     background-color: rgb(255, 88, 88);
     display: flex;
     text-align: center;

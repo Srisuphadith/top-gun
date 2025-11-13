@@ -29,6 +29,7 @@ body {
   place-items: center;
   min-width: 320px;
   min-height: 100vh;
+  justify-content: center;
 }
 
 h1 {
@@ -104,9 +105,10 @@ button:focus-visible {
 }
 
 #login-box {
-  margin-left: auto;
-  margin-right: auto;
+  /* align-self: center; */
+  /* text-align: center; */
   display: flex;
   flex-direction: column;
-  width: 30%;
+  width: 25vw;
+  /* background-color: #4a44ff; */
 }

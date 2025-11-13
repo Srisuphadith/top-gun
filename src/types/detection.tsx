@@ -40,3 +40,12 @@ export interface messagePayload{
     messageText: string;
     author: string
 }
+export interface Camera {
+  id: string;          // UUID ของกล้อง
+  name: string;        // ชื่อกล้อง เช่น "Team Alpha"
+  location: string;    // ตำแหน่งกล้อง "defence" หรือ "offence"
+}
+export interface DetectionResponse {
+  success: boolean;              // สถานะความสำเร็จ
+  data: DetectionEvent[];        // รายการ detection events
+}
