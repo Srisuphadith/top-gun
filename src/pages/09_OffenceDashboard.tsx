@@ -137,7 +137,7 @@ const OffenceDashboard = () => {
           {/* Right side - Controls */}
           <Stack direction="row" spacing={2} alignItems="center">
 
-            <CustomButton
+            {/* <CustomButton
               variant="contained"
               onClick={() => navigate('/multi-offence')}
               startIcon={<Icon icon="mdi:sword" />}
@@ -145,7 +145,7 @@ const OffenceDashboard = () => {
             color:'white' , borderColor:'#000000'}}
             >
               MultiOffence DashBoard
-            </CustomButton>
+            </CustomButton> */}
 
 
             <CustomButton
@@ -259,238 +259,7 @@ const OffenceDashboard = () => {
           <Box sx={{ display: 'flex', gap: 3, flex: 1 }}>
           {/* Analytics and Map Section - 75% */}
           <Box sx={{ width: '75%' }}>
-            {/* Analytics Dashboard */}
-            <Paper sx={{ p: 2, height: 'calc(40vh - 50px)', mb: 2 }}>
-              <Typography variant="h6" gutterBottom>
-                📊 Offence Analytics
-              </Typography>
-              
-              <Grid container spacing={2} sx={{ height: 'calc(40vh - 140px)' }}>
-                {/* Detection Stats */}
-                <Grid item xs={6}>
-                  <Card sx={{ height: '100%', bgcolor: '#251B30', color: 'white' }}>
-                    <CardContent sx={{ textAlign: 'center', py: 3 }}>
-                      <Icon icon="mdi:target" width={40} />
-                      <Typography variant="h4" fontWeight="bold">
-                        {objectsWithDetectionInfo.length}
-                      </Typography>
-                      <Typography variant="body2">
-                        Total Objects Detected
-                      </Typography>
-                    </CardContent>
-                  </Card>
-                </Grid>
-              
-                
-                {/* Object Types Pie Chart */}
-                <Grid item xs={6}>
-                  <Card sx={{ height: '100%' , bgcolor:'#251B30'}}>
-                    <CardContent>
-                      <Typography variant="subtitle2" gutterBottom>
-                        🎯 Object Types Distribution
-                      </Typography>
-                      {(() => {
-                        const typeCounts = objectsWithDetectionInfo.reduce((acc, obj) => {
-                          acc[obj.type] = (acc[obj.type] || 0) + 1;
-                          return acc;
-                        }, {} as Record<string, number>);
-                        
-                        const colors = {
-                          person: '#2196F3',
-                          car: '#4CAF50', 
-                          truck: '#FF9800',
-                          bike: '#9C27B0',
-                          drone: '#F44336',
-                          default: '#757575'
-                        };
-                        
-                        const total = Object.values(typeCounts).reduce((sum, count) => sum + count, 0);
-                        
-                        if (total === 0) {
-                          return (
-                            <Box sx={{ textAlign: 'center', py: 2 }}>
-                              <Typography variant="caption" color="text.secondary">
-                                No data
-                              </Typography>
-                            </Box>
-                          );
-                        }
-                        
-                        let cumulativePercentage = 0;
-                        const segments = Object.entries(typeCounts).map(([type, count]) => {
-                          const percentage = (count / total) * 100;
-                          const startAngle = cumulativePercentage * 3.6;
-                          cumulativePercentage += percentage;
-                          const endAngle = cumulativePercentage * 3.6;
-                          
-                          return {
-                            type,
-                            count,
-                            percentage,
-                            color: colors[type as keyof typeof colors] || colors.default,
-                            startAngle,
-                            endAngle
-                          };
-                        });
-                        
-                        return (
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                            <Box sx={{ 
-                              width: 80, 
-                              height: 80, 
-                              borderRadius: '50%',
-                              background: `conic-gradient(${
-                                segments.map(seg => 
-                                  `${seg.color} ${seg.startAngle}deg ${seg.endAngle}deg`
-                                ).join(', ')
-                              })`,
-                              flexShrink: 0
-                            }} />
-                            
-                            <Box sx={{ flex: 1, maxHeight: 100, overflowY: 'auto' }}>
-                              {segments.map(({ type, count, percentage, color }) => (
-                                <Box key={type} sx={{ display: 'flex', alignItems: 'center', mb: 0.5 }}>
-                                  <Box sx={{ 
-                                    width: 8, 
-                                    height: 8, 
-                                    bgcolor: color, 
-                                    borderRadius: '50%',
-                                    mr: 1,
-                                    flexShrink: 0
-                                  }} />
-                                  <Typography variant="caption" sx={{ fontSize: '0.65rem' }}>
-                                    {type}: {count} ({percentage.toFixed(1)}%)
-                                  </Typography>
-                                </Box>
-                              ))}
-                            </Box>
-                          </Box>
-                        );
-                      })()}
-                    </CardContent>
-                  </Card>
-                </Grid>
-                
-                {/* Drone Detection Timeline */}
-                <Grid item xs={6}>
-                  <Card sx={{ height: '100%', bgcolor: '#251B30' }}>
-                    <CardContent>
-                      <Typography variant="subtitle2" gutterBottom sx={{ color: 'white' }}>
-                        🚁 Drone Detection Timeline
-                      </Typography>
-                      {(() => {
-                        // สร้างข้อมูลกราฟจากการตรวจจับโดรน
-                        const droneDetections = allDetections
-                          .map(detection => ({
-                            timestamp: new Date(detection.timestamp).getTime(),
-                            droneCount: detection.objects.filter(obj => obj.type === 'drone').length
-                          }))
-                          .sort((a, b) => a.timestamp - b.timestamp)
-                          .slice(-10); // เอา 10 จุดล่าสุด
-
-                        if (droneDetections.length === 0) {
-                          return (
-                            <Box sx={{ textAlign: 'center', py: 2 }}>
-                              <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.7)' }}>
-                                No drone data
-                              </Typography>
-                            </Box>
-                          );
-                        }
-
-                        const maxCount = Math.max(...droneDetections.map(d => d.droneCount), 1);
-                        const width = 200;
-                        const height = 80;
-                        const padding = 10;
-
-                        return (
-                          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                            {/* SVG Chart */}
-                            <svg width={width} height={height} style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '4px' }}>
-                              {/* Grid lines */}
-                              {[0, 1, 2, 3, 4].map(i => (
-                                <line
-                                  key={i}
-                                  x1={padding}
-                                  y1={padding + (i * (height - 2 * padding) / 4)}
-                                  x2={width - padding}
-                                  y2={padding + (i * (height - 2 * padding) / 4)}
-                                  stroke="rgba(255,255,255,0.2)"
-                                  strokeWidth="0.5"
-                                />
-                              ))}
-                              
-                              {/* Line chart */}
-                              <polyline
-                                points={droneDetections.map((d, i) => {
-                                  const x = padding + (i * (width - 2 * padding) / Math.max(droneDetections.length - 1, 1));
-                                  const y = height - padding - (d.droneCount * (height - 2 * padding) / maxCount);
-                                  return `${x},${y}`;
-                                }).join(' ')}
-                                fill="none"
-                                stroke="#F44336"
-                                strokeWidth="2"
-                              />
-                              
-                              {/* Data points */}
-                              {droneDetections.map((d, i) => {
-                                const x = padding + (i * (width - 2 * padding) / Math.max(droneDetections.length - 1, 1));
-                                const y = height - padding - (d.droneCount * (height - 2 * padding) / maxCount);
-                                return (
-                                  <circle
-                                    key={i}
-                                    cx={x}
-                                    cy={y}
-                                    r="3"
-                                    fill="#F44336"
-                                  />
-                                );
-                              })}
-                            </svg>
-                            
-                            {/* Legend */}
-                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                              <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.6rem' }}>
-                                Last {droneDetections.length} detections
-                              </Typography>
-                              <Typography variant="caption" sx={{ color: '#F44336', fontSize: '0.6rem' }}>
-                                Max: {maxCount} drones
-                              </Typography>
-                            </Box>
-                          </Box>
-                        );
-                      })()}
-                    </CardContent>
-                  </Card>
-                </Grid>
-                {/* Objective Status */}
-                <Grid item xs={6}>
-                  <Card sx={{ height: '100%', bgcolor: '#251B30' }}>
-                    <CardContent>
-                      <Typography variant="subtitle2" gutterBottom sx={{ color: 'white' }}>
-                        ⚡ Objective Status
-                      </Typography>
-                      {(() => {
-                        const objectiveCounts = objectsWithDetectionInfo.reduce((acc, obj) => {
-                          acc[obj.objective] = (acc[obj.objective] || 0) + 1;
-                          return acc;
-                        }, {} as Record<string, number>);
-                        
-                        return Object.entries(objectiveCounts).map(([objective, count]) => (
-                          <Chip
-                            key={objective}
-                            label={`${objective}: ${count}`}
-                            size="small"
-                            color={objective === 'enemy' ? 'error' : objective === 'our' ? 'success' : 'default'}
-                            sx={{ mr: 1, mb: 1 }}
-                          />
-                        ));
-                      })()}
-                    </CardContent>
-                  </Card>
-                </Grid>
-              </Grid>
-            </Paper>
+            
             
             {/* Map Section */}
             <Paper sx={{ p: 2, height: 'calc(80vh - 50px)' }}>
@@ -517,12 +286,12 @@ const OffenceDashboard = () => {
 
           {/* Detection Feed - 20% */}
           <Box sx={{ width: '25%' }}>
-            <Paper sx={{ p: 2, height: 'calc(136vh - 200px)', overflow: 'hidden' }}>
+            <Paper sx={{ p: 2, height: 'calc(100vh - 200px)', overflow: 'hidden' }}>
               <Typography variant="h6" gutterBottom>
                 📡 Detection Feed ({objectsWithDetectionInfo.length})
               </Typography>
               
-              <Box sx={{ height: 'calc(136vh - 280px)', overflowY: 'auto' }}>
+              <Box sx={{ height: 'calc(100vh - 280px)', overflowY: 'auto' }}>
 
                 {isLoading ? (
                   <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>

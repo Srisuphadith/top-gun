@@ -131,7 +131,7 @@ const ObjectCard = ({ object, onClick }: ObjectCardProps) => {
           border: '1px solid',
           borderColor: '#2C2038'
         }}>
-          <Stack direction="row" spacing={1} alignItems="center">
+          <Stack direction="row" spacing={1} alignItems="center"> 
             <Icon icon="mdi:map-marker" width={16} />
             <Typography variant="caption" color="text.secondary" fontWeight="medium">
               {typeof object.lat === 'number' ? object.lat.toFixed(6) : object.lat},{' '}
