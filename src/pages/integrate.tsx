@@ -1,4 +1,21 @@
+// import mqtt from "mqtt";
+// const brokerUrl = "mqtt://localhost:1883";
+// const topic = "api/offence/cmd";
+// const client = mqtt.connect(brokerUrl);
+// client.on("connect", () => {
+//     console.log("✅ Connected to broker:", brokerUrl);
 
+//     // Subscribe to a topic
+//     client.subscribe(topic, (err) => {
+//         if (!err) {
+//             console.log(`📡 Subscribed to topic: ${topic}`);
+//             // Publish a message
+//             client.publish(topic, JSON.stringify("Hello from dashboard"));
+//         } else {
+//             console.error("❌ Subscribe error:", err);
+//         }
+//     });
+// });
 import { useRef, useEffect, useState, use } from 'react'
 import { useSocket } from '../hooks/useSocket'
 //mapbox
@@ -79,11 +96,17 @@ export default function Integrate() {
     const [selectedObject, setSelectedObject] = useState<DetectedObject | null>(null);
     const [cardPosition, setCardPosition] = useState<{ x: number; y: number } | null>(null);
     const markers = useRef<mapboxgl.Marker[]>([]);
+    
+    const markers1 = useRef<mapboxgl.Marker[]>([]);
     const [isEnabled, setIsEnabled] = useState(true);
     const [imagePath, setImg] = useState();
     const { socket, realtimeData1, realtimeData2, isConnected } = useSocket(cameraId1, cameraId2, isEnabled);
     const [message, setMess] = useState<messagePayload>(null);
     const [user, setUser] = useState("");
+    const [bufLat, setlat] = useState("");
+    const [bufLng, setlng] = useState("");
+    const [isLid1, setL1] = useState(true);
+    const [isLid2, setL2] = useState(true);
     //object
     const [person, setperson] = useState()
     //object
@@ -164,6 +187,33 @@ export default function Integrate() {
             center: getMapCenter(cameraLocation) as [number, number],
             zoom: 15,
         });
+        mapRef.current.on('click', async (e) => {
+            const clickedLngLat = e.lngLat;
+            const longitude = clickedLngLat.lng;
+            const latitude = clickedLngLat.lat;
+            const el = document.createElement('div')
+            el!.style.width = "20px"
+            el!.style.height = "20px"
+            el!.style.backgroundColor = "red"
+            el!.style.borderRadius = "50%"
+            const marker = new mapboxgl.Marker(el)
+                .setLngLat([longitude, latitude])
+                .addTo(mapRef.current!);
+            markers1.current.push(marker);
+            const res = await fetch("http://localhost:3000/api/matlab", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ lng: longitude, lat: latitude }),
+            })
+            if (!res.ok) return
+
+            // client.publish(topic, JSON.stringify({"lng":longitude,"lat":latitude}));
+
+            console.log(`Clicked Longitude: ${longitude}, Latitude: ${latitude}`);
+
+            // You can also display these coordinates in an HTML element, for example:
+            // document.getElementById('coordinates-display').innerHTML = `Lng: ${longitude}, Lat: ${latitude}`;
+        });
         const ft1 = async () => {
             const res = await uav_detect(cameraId1, cam1Token)
             if (res.ok && !realtimeData1) {
@@ -176,7 +226,7 @@ export default function Integrate() {
                         // get array object
                         for (let j in d) {
                             // loop array object
-                            const cn = createThread(his[i].image_path, d[j].lat, d[j].lng, d[j].size, d[j].obj_id, his[i].timestamp, d[j].type, 'def')
+                            const cn = createThread(his[i].image_path, d[j].lat, d[j].lng, d[j].size, d[j].obj_id, his[i].timestamp, d[j].type,d[j].objective, 'def')
                             cn!.addEventListener('click', () => {
                                 goTo([d[j].lng, d[j].lat], ZOOM)
                             })
@@ -216,7 +266,7 @@ export default function Integrate() {
                     for (let i in his) {
                         const d = his[i].objects
                         for (let j in d) {
-                            const cn = createThread(his[i].image_path, d[j].lat, d[j].lng, d[j].size, d[j].obj_id, his[i].timestamp, d[j].type, 'off')
+                            const cn = createThread(his[i].image_path, d[j].lat, d[j].lng, d[j].size, d[j].obj_id, his[i].timestamp, d[j].type,d[j].objective, 'off')
                             cn!.addEventListener('click', () => {
                                 goTo([d[j].lng, d[j].lat], ZOOM)
                             })
@@ -240,7 +290,6 @@ export default function Integrate() {
                                 .setLngLat([lng, lat])
                                 .addTo(mapRef.current!);
                             markers.current.push(marker);
-
                         }
                     }
                 }
@@ -260,7 +309,7 @@ export default function Integrate() {
             // console.log(da)
             if (!mapRef.current) return;
             for (let i in da) {
-                createThread(realtimeData2.image_path, da[i].lat, da[i].lng, da[i].size, da[i].obj_id, realtimeData2.timestamp, da[i].type, 'off')
+                createThread(realtimeData2.image_path, da[i].lat, da[i].lng, da[i].size, da[i].obj_id, realtimeData2.timestamp, da[i].type,da[i].objective, 'off')
                 // setMarker(da[i])
                 const el = setMarker(da[i])
                 el.addEventListener('click', (e) => {
@@ -283,6 +332,41 @@ export default function Integrate() {
                     .addTo(mapRef.current!);
                 markers.current.push(marker);
                 goTo([lng, lat], ZOOM)
+                if (bufLng != "" || bufLat != "") {
+                    mapRef.current.addSource(`${lng}${lat}`, {
+                        type: 'geojson',
+                        data: {
+                            type: 'Feature',
+                            properties: {},
+                            geometry: {
+                                type: 'LineString',
+                                coordinates: [
+                                    [parseFloat(bufLng), parseFloat(bufLat)],
+                                    [lng, lat]
+                                ]
+                            }
+                        }
+                    });
+                    console.log("draw2")
+                    mapRef.current.addLayer({
+                        id: `${lng}${lat}`,
+                        type: 'line',
+                        source: `${lng}${lat}`,
+                        layout: {
+                            'line-join': 'round',
+                            'line-cap': 'round'
+                        },
+                        paint: {
+                            'line-color': '#33ffcc',
+                            'line-width': 4
+                        }
+                    });
+                    setlat(lat.toString())
+                    setlng(lng.toString())
+                }
+                setlat(lat.toString())
+                setlng(lng.toString())
+
             }
         }
     }, [realtimeData2])
@@ -293,7 +377,7 @@ export default function Integrate() {
             const da = realtimeData1.objects
             // console.log(da)
             for (let i in da) {
-                createThread(realtimeData1.image_path, da[i].lat, da[i].lng, da[i].size, da[i].obj_id, realtimeData1.timestamp, da[i].type, 'def')
+                createThread(realtimeData1.image_path, da[i].lat, da[i].lng, da[i].size, da[i].obj_id, realtimeData1.timestamp, da[i].type,da[i].objective, 'def')
                 // setMarker(da[i])
                 const el = setMarker(da[i])
                 el.addEventListener('click', (e) => {
@@ -316,6 +400,41 @@ export default function Integrate() {
                     .addTo(mapRef.current!);
                 markers.current.push(marker);
                 goTo([lng, lat], ZOOM)
+                if (bufLng != "" || bufLat != "") {
+                    mapRef.current.addSource(`${lng}${lat}`, {
+                        type: 'geojson',
+                        data: {
+                            type: 'Feature',
+                            properties: {},
+                            geometry: {
+                                type: 'LineString',
+                                coordinates: [
+                                    [parseFloat(bufLng), parseFloat(bufLat)],
+                                    [lng, lat]
+                                ]
+                            }
+                        }
+                    });
+                    console.log("draw1")
+                    mapRef.current.addLayer({
+                        id: `${lng}${lat}`,
+                        type: 'line',
+                        source: `${lng}${lat}`,
+                        layout: {
+                            'line-join': 'round',
+                            'line-cap': 'round'
+                        },
+                        paint: {
+                            'line-color': '#33ffcc',
+                            'line-width': 4
+                        }
+                    });
+                     setlat(lat.toString())
+                setlng(lng.toString())
+
+                }
+                setlat(lat.toString())
+                setlng(lng.toString())
             }
         }
     }, [realtimeData1])
@@ -366,11 +485,26 @@ export default function Integrate() {
             <div id="content-container">
                 <div id="top-container">
                     <div id="left-def">
-                        <div className='head-content' id="def-head">Defensive</div>
+                        <div className='head-content' id="def-head">
+                            <div id="def-text">Defensive</div>
+                            <div id="lid-left" onClick={() => {
+                                if (isLid1) {
+                                    document.getElementById('left-def')!.id = "left-def-an"
+                                    document.getElementById('lid-left')!.style.rotate = "180deg"
+                                    document.getElementById('def-text')!.style.display = "none"
+                                    document.getElementById('deff-thread')!.style.display = "none"
+                                    setL1(false)
+                                } else {
+                                    document.getElementById('left-def-an')!.id = "left-def"
+                                    document.getElementById('lid-left')!.style.rotate = "0deg"
+                                    document.getElementById('def-text')!.style.display = "block"
+                                    document.getElementById('deff-thread')!.style.display = "flex"
+                                    setL1(true)
+                                }
+                            }}><svg xmlns="http://www.w3.org/2000/svg" height="100%" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m15 6l-6 6l6 6" /></svg></div>
+                        </div>
                         <div className="thread-content" id="deff-thread">
-                            {/* <div className="obj">
-                                <div id="left-obj"></div>
-                            </div> */}
+
                         </div>
                     </div>
                     <div id="inte-maps">
@@ -380,9 +514,27 @@ export default function Integrate() {
                         </div>
                         <div id='map-container' ref={mapContainerRef} />
 
+
                     </div>
                     <div id="right-off">
-                        <div className='head-content' id="off-head">Offensive</div>
+                        <div className='head-content' id="off-head">
+                            <div id="lid-right" onClick={() => {
+                                if (isLid2) {
+                                    document.getElementById('right-off')!.id = "right-off-an"
+                                    document.getElementById('lid-right')!.style.rotate = "180deg"
+                                    document.getElementById('off-text')!.style.display = "none"
+                                    document.getElementById('off-thread')!.style.display = "none"
+                                    setL2(false)
+                                } else {
+                                    document.getElementById('right-off-an')!.id = "right-off"
+                                    document.getElementById('lid-right')!.style.rotate = "0deg"
+                                    document.getElementById('off-text')!.style.display = "block"
+                                    document.getElementById('off-thread')!.style.display = "flex"
+                                    setL2(true)
+                                }
+                            }}><svg xmlns="http://www.w3.org/2000/svg" height="100%" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m9 6l6 6l-6 6" /></svg></div>
+                            <div id="off-text">Offensive</div>
+                        </div>
                         <div className="thread-content" id="off-thread">
 
                         </div>

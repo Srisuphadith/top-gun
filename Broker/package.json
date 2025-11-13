@@ -1,6 +1,7 @@
 {
-  "name": "mqtt",
+  "name": "broker",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "bun run mqttServer.ts"
   },
@@ -11,6 +12,7 @@
     "typescript": "^5"
   },
   "dependencies": {
-    "net": "^1.0.2"
+    "mqtt": "^5.14.1",
+    "aedes": "^0.51.3"
   }
 }

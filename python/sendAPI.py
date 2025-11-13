@@ -36,7 +36,7 @@ objects_json = """[
 ]"""
 
 files = {
-    "image": ("DroneTA_GettyImages-599365398.webp", open("DroneTA_GettyImages-599365398.webp", "rb"), "image/jpeg"),
+    "image": ("DroneTA_GettyImages-599365398.webp", open("drone1.jpg", "rb"), "image/jpeg"),
 }
 
 data = {

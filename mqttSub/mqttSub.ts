@@ -2,11 +2,11 @@ import mqtt from "mqtt";
 
 // Connect to a public MQTT broker
 const brokerUrl = "mqtt://localhost:1883";
-const topic = "api/offence/web";
+const topic = "api/offence/mat";
 const data = {
     "lng": "16.3232",
     "lat": "100.3423",
-    "speed": "10"
+    "velocity": "10"
 }
 // Create client
 const client = mqtt.connect(brokerUrl);

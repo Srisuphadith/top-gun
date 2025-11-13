@@ -3,6 +3,26 @@ import { cors } from "@elysiajs/cors"
 import { cookie } from "@elysiajs/cookie"
 import { jwt } from "@elysiajs/jwt"
 import { openapi } from '@elysiajs/openapi'
+import mqtt from "mqtt";
+import { sucrose } from "elysia/dist/sucrose";
+
+
+// Connect to a public MQTT broker
+const brokerUrl = "mqtt://localhost:1883";
+const topic = "api/offence/cmd";
+const client = mqtt.connect(brokerUrl);
+client.on("connect", () => {
+    console.log("✅ Connected to broker:", brokerUrl);
+
+    // Subscribe to a topic
+    client.subscribe(topic, (err) => {
+        if (!err) {
+            console.log(`📡 Subscribed to topic: ${topic}`);
+        } else {
+            console.error("❌ Subscribe error:", err);
+        }
+    });
+});
 // import { password } from "bun";
 const user = [{ username: "htop", password: "1234" }, { username: "admin", password: "admin" }]
 const app = new Elysia({ prefix: "/api" })
@@ -57,7 +77,10 @@ app.get('/logout', ({ cookie }) => {
   return { success: true, message: "logout successfully" }
 })
 app.listen(3000);
-
+app.post('/matlab',({body})=>{
+  client.publish(topic,JSON.stringify(body));
+  return {success:"true"}
+})
 console.log(
   `🦊 Elysia is running at ${app.server?.hostname}:${app.server?.port}`
 );

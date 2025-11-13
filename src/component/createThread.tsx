@@ -17,40 +17,44 @@ const getObjectIcon = (type: string): string => {
 
     return iconMap[type.toLowerCase()] || iconMap.default;
 };
-export default function createThread(img_path: string, lat: number, long: number, size: string, obj_id: string, timestamp: string, type: string, side: string) {
+export default function createThread(img_path: string, lat: number, long: number, size: string, obj_id: string, timestamp: string, type: string,objective:string ,side: string) {
     let contain
+    const content = document.createElement('div')
+    if (!content) return
     if (side == 'off') {
         contain = document.getElementById('off-thread')
+        content!.id = "R"
     } else if (side == 'def') {
         contain = document.getElementById('deff-thread')
+        content!.id = "L"
     }
-    const content = document.createElement('div')
-    const leftObj = document.createElement('div')
-    const RightObj = document.createElement('div')
+    const hd = document.createElement('div')
     const imgCon = document.createElement('img')
+    const ob1 = document.createElement('div')
+    const ob2 = document.createElement('div')
+    const ob3 = document.createElement('div')
 
-    if (!contain) return
-    if (!content) return
-    if (!leftObj) return
-    if (!RightObj) return
-    if (!imgCon) return
-    leftObj!.id = "left-obj"
-    RightObj!.id = "right-obj"
-    content!.className = "obj"
 
     const date = new Date(timestamp);
     const newTime = format(date, 'dd/MM/yyyy HH:mm:ss');
+    content!.className = "obj"
+    content!.appendChild(hd)
+    content!.appendChild(imgCon)
+    content!.appendChild(ob1)
+    content!.appendChild(ob2)
+    content!.appendChild(ob3)
 
+    hd!.innerHTML = `<span class="iconify" data-icon="mdi:target"></span>&nbsp${type} - ${size}`
+    hd!.id = "card-head"
     imgCon!.src = `${BASE_URL}${img_path}`
-    imgCon!.id = "thread-img"
-    leftObj.appendChild(imgCon)
-    content!.appendChild(leftObj)
-    RightObj!.innerHTML = `<span class="iconify" data-icon="${getObjectIcon(type)}" width="20"></span> <span id="type-head">${type} </span>
-    <br> <span class="iconify" data-icon="mdi:clock" width="20"></span> ${newTime}
-    <br> <span class="iconify" data-icon="mdi:tag" width="20"></span> size : ${size} 
-    <hr id="spt">
-     <span class="iconify" data-icon="mdi:map-marker" width="20"></span>${lat}, ${long}`
-    content!.appendChild(RightObj)
+    imgCon!.id = "card-img"
+    ob1!.innerHTML = `<span class="iconify" data-icon="mdi:clock-outline"></span>&nbsp${newTime}`
+    ob1!.id = "card-ob1"
+    ob2!.innerHTML = `<span class="iconify" data-icon="mdi:shield-account"></span>&nbspObjective:&nbsp${objective}`
+    ob2!.id = "card-ob2"
+    ob3!.innerHTML = `<span class="iconify" data-icon="mdi:map-marker"></span>&nbsp${parseFloat(lat).toFixed(4)} ,${parseFloat(long).toFixed(4)}`
+    ob3!.id = "card-ob3"
+
     contain!.appendChild(content)
     return content
 }
