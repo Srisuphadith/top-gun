@@ -27,7 +27,7 @@ const cameraId2 = import.meta.env.VITE_CAM_ID_DEFENSE || ""; //cam2
 const cam2Token = import.meta.env.VITE_CAM_TOKEN_DEFENSE || "";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
-
+const ZOOM = 15
 const LOCATIONS = {
     defence: { lng: 101.166279, lat: 14.297567 },
     offence: { lng: 101.171298, lat: 14.286451 },
@@ -85,7 +85,7 @@ export default function Integrate() {
     const [message, setMess] = useState<messagePayload>(null);
     const [user, setUser] = useState("");
     //object
-    const [person,setperson] = useState()
+    const [person, setperson] = useState()
     //object
     mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN || ""
     const navigate = useNavigate()
@@ -93,7 +93,7 @@ export default function Integrate() {
     const handleMessage = () => {
         const text = document.getElementById('input-chat')
         if (!text) return
-        if(text!.value == "") return
+        if (text!.value == "") return
         const data = { timestamp: Date(), messageText: text!.value, author: user }
         setMess(data)
         try {
@@ -112,11 +112,11 @@ export default function Integrate() {
         setCardPosition(null);
         selectedMarkerRef.current = null;
     };
-    function goTo(pos: [number, number]) {
+    function goTo(pos: [number, number], zoom: number) {
         if (mapRef.current && cameraLocation) {
             mapRef.current.flyTo({
                 center: pos as [number, number],
-                zoom: 15,
+                zoom: zoom,
                 duration: 200,
             });
         }
@@ -176,15 +176,17 @@ export default function Integrate() {
                         // get array object
                         for (let j in d) {
                             // loop array object
-                            createThread(his[i].image_path, d[j].lat, d[j].lng, d[j].size, d[j].obj_id, his[i].timestamp, d[j].type, 'def')
-
+                            const cn = createThread(his[i].image_path, d[j].lat, d[j].lng, d[j].size, d[j].obj_id, his[i].timestamp, d[j].type, 'def')
+                            cn!.addEventListener('click', () => {
+                                goTo([d[j].lng, d[j].lat], ZOOM)
+                            })
                             const el = setMarker(d[j])
                             el.addEventListener('click', (e) => {
                                 e.stopPropagation();
                                 setSelectedObject(d[j]);
                                 setImg(his[i].image_path)
                                 selectedMarkerRef.current = el;
-
+                                goTo([d[j].lng, d[j].lat], ZOOM)
                                 const rect = el.getBoundingClientRect();
                                 setCardPosition({
                                     x: rect.left + rect.width / 2,
@@ -214,14 +216,17 @@ export default function Integrate() {
                     for (let i in his) {
                         const d = his[i].objects
                         for (let j in d) {
-                            createThread(his[i].image_path, d[j].lat, d[j].lng, d[j].size, d[j].obj_id, his[i].timestamp, d[j].type, 'off')
+                            const cn = createThread(his[i].image_path, d[j].lat, d[j].lng, d[j].size, d[j].obj_id, his[i].timestamp, d[j].type, 'off')
+                            cn!.addEventListener('click', () => {
+                                goTo([d[j].lng, d[j].lat], ZOOM)
+                            })
                             const el = setMarker(d[j])
                             el.addEventListener('click', (e) => {
                                 e.stopPropagation();
                                 setSelectedObject(d[j]);
                                 setImg(his[i].image_path)
                                 selectedMarkerRef.current = el;
-
+                                goTo([d[j].lng, d[j].lat], ZOOM)
                                 const rect = el.getBoundingClientRect();
                                 setCardPosition({
                                     x: rect.left + rect.width / 2,
@@ -277,7 +282,7 @@ export default function Integrate() {
                     .setLngLat([lng, lat])
                     .addTo(mapRef.current!);
                 markers.current.push(marker);
-                goTo([lng, lat])
+                goTo([lng, lat], ZOOM)
             }
         }
     }, [realtimeData2])
@@ -310,7 +315,7 @@ export default function Integrate() {
                     .setLngLat([lng, lat])
                     .addTo(mapRef.current!);
                 markers.current.push(marker);
-                goTo([lng, lat])
+                goTo([lng, lat], ZOOM)
             }
         }
     }, [realtimeData1])
@@ -370,8 +375,8 @@ export default function Integrate() {
                     </div>
                     <div id="inte-maps">
                         <div className="change-view">
-                            <button className='view1' onClick={() => { goTo(getMapCenter('defence')) }}>defence</button>
-                            <button className='view2' onClick={() => { goTo(getMapCenter('offence')) }}>offence</button>
+                            <button className='view1' onClick={() => { goTo(getMapCenter('defence'), ZOOM) }}>defence</button>
+                            <button className='view2' onClick={() => { goTo(getMapCenter('offence'), ZOOM) }}>offence</button>
                         </div>
                         <div id='map-container' ref={mapContainerRef} />
 
@@ -459,7 +464,7 @@ export default function Integrate() {
                         </div>
                     </div>
                     <div className="content-chat" id="data-container">
-   
+
                     </div>
                 </div>
             </div>

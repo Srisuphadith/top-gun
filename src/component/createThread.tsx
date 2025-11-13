@@ -52,4 +52,5 @@ export default function createThread(img_path: string, lat: number, long: number
      <span class="iconify" data-icon="mdi:map-marker" width="20"></span>${lat}, ${long}`
     content!.appendChild(RightObj)
     contain!.appendChild(content)
+    return content
 }
