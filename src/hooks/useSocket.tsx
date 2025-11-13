@@ -23,8 +23,8 @@ export const useSocket = (camId1: string, camId2: string, enabled: boolean) => {
         }
 
         // สร้าง socket instance
-        const socketInstance1 = io(SOCKET_URL);
-        const socketInstance2 = io(SOCKET_URL);
+        const socketInstance1 = io('https://tesa-api.crma.dev/');
+        const socketInstance2 = io('https://tesa-api.crma.dev/');
         // Event: เชื่อมต่อสำเร็จ
         socketInstance1.on('connect', () => {
             console.log('Connected to socket server');

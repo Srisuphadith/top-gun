@@ -65,7 +65,7 @@ const getMapCenter = (cameraLocation: string) => {
     return [101.166279, 14.297567];
 };
 async function uav_detect(cam_id: string, token: string) {
-    const res = await fetch(`${BASE_URL}/api/object-detection/${cam_id}`, {
+    const res = await fetch(`${BASE_URL}/object-detection/${cam_id}`, {
         method: "GET",
         headers: { "x-camera-token": token }
     })

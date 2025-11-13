@@ -46,7 +46,7 @@ export default function createThread(img_path: string, lat: number, long: number
 
     hd!.innerHTML = `<span class="iconify" data-icon="mdi:target"></span>&nbsp${type} - ${size}`
     hd!.id = "card-head"
-    imgCon!.src = `${BASE_URL}${img_path}`
+    imgCon!.src = `${'https://tesa-api.crma.dev'}${img_path}`
     imgCon!.id = "card-img"
     ob1!.innerHTML = `<span class="iconify" data-icon="mdi:clock-outline"></span>&nbsp${newTime}`
     ob1!.id = "card-ob1"
