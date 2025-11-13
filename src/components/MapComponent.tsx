@@ -8,7 +8,7 @@ import mapboxgl from 'mapbox-gl';
 import { Box, IconButton, Typography } from '@mui/material';
 import { Icon } from '@iconify/react';
 import { type DetectedObject } from '../types/detection';
-import DetectionPopup from './DetectionPopup';
+//import DetectionPopup from './DetectionPopup';
 import 'mapbox-gl/dist/mapbox-gl.css';
 
 //โหลด Iconify สำหรับใช้ dynamic icons
@@ -71,12 +71,12 @@ const MapComponent = forwardRef<MapComponentRef, MapComponentProps>(({ objects, 
     return iconMap[type.toLowerCase()] || iconMap.default;
   };
 
-  // สร้างสีจาก object ID (แต่ละ ID จะได้สีไม่ซ้ำกัน)
+  // สร้างสีจาก object ID (แต่ละ ID จะได้สีไม่ซ้ำกัน) - Military Colors
   const getColorForObjectId = (objectId: string): string => {
     const colors = [
-      '#FF5722', '#2196F3', '#4CAF50', '#FFC107', '#9C27B0',
-      '#00BCD4', '#E91E63', '#FF9800', '#009688', '#F44336',
-      '#3F51B5', '#8BC34A', '#FFEB3B', '#673AB7', '#00E676',
+      '#2E7D32', '#FF6B35', '#1976D2', '#FFA726', '#388E3C',
+      '#D32F2F', '#0D47A1', '#F57C00', '#1B5E20', '#B71C1C',
+      '#0F3460', '#E64A19', '#4CAF50', '#FF8A65', '#2196F3',
     ];
 
     let hash = 0;
@@ -99,7 +99,7 @@ const MapComponent = forwardRef<MapComponentRef, MapComponentProps>(({ objects, 
         // Fly to the object first
         map.current.easeTo({
           center: [lng, lat],
-          zoom: 15,
+          zoom: 8,
           duration: 1000
         });
         
@@ -168,7 +168,7 @@ const MapComponent = forwardRef<MapComponentRef, MapComponentProps>(({ objects, 
         // Fly to the object first
         map.current.easeTo({
           center: [lng, lat],
-          zoom: 15,
+          zoom: 20,
           duration: 1000
         });
         
@@ -206,7 +206,7 @@ const MapComponent = forwardRef<MapComponentRef, MapComponentProps>(({ objects, 
         // Fly to coordinates
         map.current.easeTo({
           center: [lng, lat],
-          zoom: 15,
+          zoom: 20,
           duration: 1000
         });
         
@@ -294,8 +294,9 @@ const MapComponent = forwardRef<MapComponentRef, MapComponentProps>(({ objects, 
     map.current = new mapboxgl.Map({
       container: mapContainer.current,
       style: 'mapbox://styles/mapbox/satellite-streets-v12',
+      //style: 'mapbox://styles/mapbox/dark-v11',
       center: getMapCenter() as [number, number],
-      zoom: 17,
+      zoom: 15,
     });
 
     return () => {
@@ -308,7 +309,7 @@ const MapComponent = forwardRef<MapComponentRef, MapComponentProps>(({ objects, 
     if (map.current && cameraLocation) {
       map.current.flyTo({
         center: getMapCenter() as [number, number],
-        zoom: 8,
+        zoom: 18,
         duration: 1000,
       });
     }
@@ -318,11 +319,33 @@ const MapComponent = forwardRef<MapComponentRef, MapComponentProps>(({ objects, 
   useEffect(() => {
     if (!map.current) return;
 
+    // เก็บ markers เก่าเพื่อเปรียบเทียบตำแหน่ง
+    const previousMarkers = new Map();
+    markers.current.forEach(marker => {
+      const element = marker.getElement() as HTMLElement;
+      const objId = element.getAttribute('data-obj-id');
+      if (objId) {
+        const lngLat = marker.getLngLat();
+        previousMarkers.set(objId, { lat: lngLat.lat, lng: lngLat.lng });
+      }
+    });
+
     // ลบ markers เก่าทั้งหมด
     markers.current.forEach((marker) => marker.remove());
     markers.current = [];
 
     if (objects.length === 0) return;
+
+    // หา marker ใหม่และ marker ที่เปลี่ยนตำแหน่ง
+    const newObjects = objects.filter(obj => !previousMarkers.has(obj.obj_id));
+    const movedObjects = objects.filter(obj => {
+      if (!previousMarkers.has(obj.obj_id)) return false;
+      const prev = previousMarkers.get(obj.obj_id);
+      const currentLat = typeof obj.lat === 'number' ? obj.lat : parseFloat(obj.lat);
+      const currentLng = typeof obj.lng === 'number' ? obj.lng : parseFloat(obj.lng);
+      const threshold = 0.0001; // ระยะห่างขั้นต่ำที่ถือว่าเปลี่ยนตำแหน่ง
+      return Math.abs(prev.lat - currentLat) > threshold || Math.abs(prev.lng - currentLng) > threshold;
+    });
 
     objects.forEach((obj) => {
       const color = getColorForObjectId(obj.obj_id);
@@ -441,6 +464,37 @@ const MapComponent = forwardRef<MapComponentRef, MapComponentProps>(({ objects, 
 
       markers.current.push(marker);
     });
+
+    // ถ้ามี marker ใหม่เข้ามา ให้ zoom ไปที่ marker แรก
+    if (newObjects.length > 0) {
+      const latestObject = newObjects[0];
+      const lat = typeof latestObject.lat === 'number' ? latestObject.lat : parseFloat(latestObject.lat);
+      const lng = typeof latestObject.lng === 'number' ? latestObject.lng : parseFloat(latestObject.lng);
+      
+      console.log('New marker detected, zooming to:', { lat, lng, obj_id: latestObject.obj_id });
+      
+      map.current.easeTo({
+        center: [lng, lat],
+        zoom: 17,
+        duration: 1500
+      });
+    }
+    // ถ้ามี marker เปลี่ยนตำแหน่ง ให้ติดตามไป
+    else if (movedObjects.length > 0) {
+      const movedObject = movedObjects[0]; // ติดตาม object แรกที่เปลี่ยนตำแหน่ง
+      const lat = typeof movedObject.lat === 'number' ? movedObject.lat : parseFloat(movedObject.lat);
+      const lng = typeof movedObject.lng === 'number' ? movedObject.lng : parseFloat(movedObject.lng);
+      
+      console.log('Marker moved, following to:', { lat, lng, obj_id: movedObject.obj_id });
+      
+      // ใช้ flyTo สำหรับการเคลื่อนไหวที่นุ่มนวลกว่า
+      map.current.flyTo({
+        center: [lng, lat],
+        zoom: map.current.getZoom(), // รักษาระดับ zoom เดิม
+        duration: 2000,
+        essential: true
+      });
+    }
   }, [objects, imagePath]);
 
   // อัพเดทตำแหน่ง popup เมื่อแผนที่เลื่อนหรือ zoom
@@ -506,8 +560,9 @@ const MapComponent = forwardRef<MapComponentRef, MapComponentProps>(({ objects, 
             position: 'absolute',
             top: 16,
             left: 16,
-            backgroundColor: 'rgba(0, 0, 0, 0.8)',
-            color: 'white',
+            backgroundColor: 'rgba(13, 27, 42, 0.95)',
+            color: '#E0E1DD',
+            border: '1px solid #2E7D32',
             p: 2,
             borderRadius: 1,
             zIndex: 1000,
@@ -532,7 +587,9 @@ const MapComponent = forwardRef<MapComponentRef, MapComponentProps>(({ objects, 
             position: 'absolute',
             bottom: 16,
             right: 16,
-            backgroundColor: 'rgba(255, 255, 255, 0.95)',
+            backgroundColor: 'rgba(27, 38, 59, 0.95)',
+            color: '#E0E1DD',
+            border: '1px solid #2E7D32',
             p: 2,
             borderRadius: 1,
             zIndex: 1000,

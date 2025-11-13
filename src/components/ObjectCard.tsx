@@ -51,11 +51,11 @@ const ObjectCard = ({ object, onClick }: ObjectCardProps) => {
     }} onClick={onClick}>
       {/* Header with object type */}
       <Stack direction="row" spacing={1} alignItems="center" sx={{ 
-        bgcolor: '#000000', 
+        bgcolor: '#251B30', 
         p: 1.5
       }}>
-        <Icon icon="mdi:target" width={18} color="white" />
-        <Typography variant="subtitle2" fontWeight="bold" color="white">
+        <Icon icon="mdi:target" width={18} />
+        <Typography variant="subtitle2" fontWeight="bold" color="primary.contrastText">
           {object.type} - {object.size}
         </Typography>
       </Stack>
@@ -83,7 +83,7 @@ const ObjectCard = ({ object, onClick }: ObjectCardProps) => {
         }} />
       </Box>
         
-      <CardContent sx={{ p: 2, bgcolor: 'grey.50' }}>
+      <CardContent sx={{ p: 2 }}>
         
   
 
@@ -92,11 +92,12 @@ const ObjectCard = ({ object, onClick }: ObjectCardProps) => {
         <Stack direction="row" spacing={1} alignItems="center" sx={{ 
           mb: 1.5, 
           p: 1, 
-          bgcolor: 'white', 
+          bgcolor: 'background.paper', 
           borderRadius: 1,
-          border: '1px solid #e0e0e0'
+          border: '1px solid',
+          borderColor: '#2C2038'
         }}>
-          <Icon icon="mdi:clock-outline" width={16} color="#666" />
+          <Icon icon="mdi:clock-outline" width={16} />
           <Typography variant="caption" color="text.secondary" fontWeight="medium">
             {formatThaiDateTime(object.timestamp)}
           </Typography>
@@ -106,11 +107,12 @@ const ObjectCard = ({ object, onClick }: ObjectCardProps) => {
         <Stack direction="row" spacing={1} alignItems="center" sx={{ 
           mb: 1.5,
           p: 1,
-          bgcolor: 'white',
+          bgcolor: 'background.paper',
           borderRadius: 1,
-          border: '1px solid #e0e0e0'
+          border: '1px solid',
+          borderColor: '#2C2038'
         }}>
-          <Icon icon="mdi:shield-account" width={16} color="#666" />
+          <Icon icon="mdi:shield-account" width={16} />
           <Typography variant="caption" fontWeight="medium">Objective:</Typography>
           <Chip
             label={object.objective}
@@ -124,12 +126,13 @@ const ObjectCard = ({ object, onClick }: ObjectCardProps) => {
         {/* แสดงพิกัด */}
         <Box sx={{ 
           p: 1, 
-          bgcolor: 'white', 
+          bgcolor: 'background.paper', 
           borderRadius: 1,
-          border: '1px solid #e0e0e0'
+          border: '1px solid',
+          borderColor: '#2C2038'
         }}>
           <Stack direction="row" spacing={1} alignItems="center">
-            <Icon icon="mdi:map-marker" width={16} color="#666" />
+            <Icon icon="mdi:map-marker" width={16} />
             <Typography variant="caption" color="text.secondary" fontWeight="medium">
               {typeof object.lat === 'number' ? object.lat.toFixed(6) : object.lat},{' '}
               {typeof object.lng === 'number' ? object.lng.toFixed(6) : object.lng}

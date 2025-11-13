@@ -41,6 +41,8 @@ const OffenceDashboard = () => {
 
   // State สำหรับเก็บข้อมูล detections ทั้งหมด
   const [allDetections, setAllDetections] = useState<DetectionEvent[]>([]);
+  // State สำหรับเก็บข้อมูล real-time เฉพาะสำหรับแผนที่
+  const [realtimeDetections, setRealtimeDetections] = useState<DetectionEvent[]>([]);
 
   // ดึงข้อมูลจาก API (history)
   const { data: apiData, isLoading, error } = useDetections(camId, token, isStarted);
@@ -62,7 +64,10 @@ const OffenceDashboard = () => {
     if (realtimeData) {
       console.log('Real-time data received:', realtimeData);
       console.log('Real-time objectives:', realtimeData.objects?.map(obj => obj.objective));
+      // เพิ่มใน feed ทั้งหมด
       setAllDetections(prev => [realtimeData, ...prev]);
+      // แทนที่ด้วยข้อมูลใหม่ล่าสุดเท่านั้น (marker เก่าออก)
+      setRealtimeDetections([realtimeData]);
     }
   }, [realtimeData]);
 
@@ -76,11 +81,16 @@ const OffenceDashboard = () => {
   // ฟังก์ชันหยุดการตรวจสอบ
   const handleStop = () => {
     setIsStarted(false);
+    setRealtimeDetections([]);
     // setAllDetections([]);
   };
 
   // รวบรวมวัตถุทั้งหมดจาก detections ล่าสุด (5 รายการ)
   const allObjects = allDetections
+  .flatMap(detection => detection.objects);
+
+  // รวบรวมวัตถุเฉพาะจาก real-time สำหรับแผนที่
+  const realtimeObjects = realtimeDetections
   .flatMap(detection => detection.objects);
 
   // สร้าง array ของ objects พร้อมข้อมูล detection
@@ -106,13 +116,13 @@ const OffenceDashboard = () => {
 
 
 
-  const CustomButton = styled(Button)({
-  backgroundColor: "green",
-  color: "#fff",
-  "&:hover": {
-    backgroundColor: "red",
-  },
-  });
+  const CustomButton = styled(Button)(({ theme }) => ({
+    backgroundColor: theme.palette.secondary.main,
+    color: theme.palette.secondary.contrastText,
+    "&:hover": {
+      backgroundColor: theme.palette.secondary.dark,
+    },
+  }));
 
   return (
     <Box sx={{ minHeight: '100vh', width: '100vw' }}>
@@ -130,8 +140,9 @@ const OffenceDashboard = () => {
             <CustomButton
               variant="contained"
               onClick={() => navigate('/multi-offence')}
-              startIcon={<Icon icon="mdi:shield" />}
-              sx={{ bgcolor: 'rgba(255,255,255,0.1)', '&:hover': { bgcolor: 'rgba(255,255,255,0.2)' } }}
+              startIcon={<Icon icon="mdi:sword" />}
+              sx={{ bgcolor: 'rgba(255,255,255,0.1)', '&:hover': { bgcolor: 'rgba(255,255,255,0.2)' },
+            color:'white' , borderColor:'#000000'}}
             >
               MultiOffence DashBoard
             </CustomButton>
@@ -141,7 +152,8 @@ const OffenceDashboard = () => {
               variant="contained"
               onClick={() => navigate('/defence')}
               startIcon={<Icon icon="mdi:shield" />}
-              sx={{ bgcolor: 'rgba(255,255,255,0.1)', '&:hover': { bgcolor: 'rgba(255,255,255,0.2)' } }}
+              sx={{ bgcolor: 'rgba(255,255,255,0.1)', '&:hover': { bgcolor: 'rgba(255,255,255,0.2)' },
+            color:'white' , borderColor :'#000000' }}
             >
               Defence Monitor
             </CustomButton>
@@ -215,11 +227,22 @@ const OffenceDashboard = () => {
                 variant="outlined"
               />
               <Chip
+                icon={<Icon icon="mdi:sword" />}
+                label={`Active Offence Status`}
+                color="success"
+                variant="outlined"
+              />
+              <Chip
                 icon={<Icon icon="mdi:database" />}
                 label={`${allDetections.length} Detections`}
                 color="info"
                 variant="outlined"
               />
+
+
+
+
+
             </Stack>
           </Paper>
         )}
@@ -245,7 +268,7 @@ const OffenceDashboard = () => {
               <Grid container spacing={2} sx={{ height: 'calc(40vh - 140px)' }}>
                 {/* Detection Stats */}
                 <Grid item xs={6}>
-                  <Card sx={{ height: '100%', bgcolor: 'error.light', color: 'white' }}>
+                  <Card sx={{ height: '100%', bgcolor: '#251B30', color: 'white' }}>
                     <CardContent sx={{ textAlign: 'center', py: 3 }}>
                       <Icon icon="mdi:target" width={40} />
                       <Typography variant="h4" fontWeight="bold">
@@ -257,25 +280,11 @@ const OffenceDashboard = () => {
                     </CardContent>
                   </Card>
                 </Grid>
-                
-                {/* Active Status */}
-                <Grid item xs={6}>
-                  <Card sx={{ height: '100%', bgcolor: 'warning.light', color: 'white' }}>
-                    <CardContent sx={{ textAlign: 'center', py: 3 }}>
-                      <Icon icon="mdi:sword" width={40} />
-                      <Typography variant="h4" fontWeight="bold">
-                        {isConnected ? 'ACTIVE' : 'OFFLINE'}
-                      </Typography>
-                      <Typography variant="body2">
-                        Offence Status
-                      </Typography>
-                    </CardContent>
-                  </Card>
-                </Grid>
+              
                 
                 {/* Object Types Pie Chart */}
                 <Grid item xs={6}>
-                  <Card sx={{ height: '100%' }}>
+                  <Card sx={{ height: '100%' , bgcolor:'#251B30'}}>
                     <CardContent>
                       <Typography variant="subtitle2" gutterBottom>
                         🎯 Object Types Distribution
@@ -362,11 +371,103 @@ const OffenceDashboard = () => {
                   </Card>
                 </Grid>
                 
+                {/* Drone Detection Timeline */}
+                <Grid item xs={6}>
+                  <Card sx={{ height: '100%', bgcolor: '#251B30' }}>
+                    <CardContent>
+                      <Typography variant="subtitle2" gutterBottom sx={{ color: 'white' }}>
+                        🚁 Drone Detection Timeline
+                      </Typography>
+                      {(() => {
+                        // สร้างข้อมูลกราฟจากการตรวจจับโดรน
+                        const droneDetections = allDetections
+                          .map(detection => ({
+                            timestamp: new Date(detection.timestamp).getTime(),
+                            droneCount: detection.objects.filter(obj => obj.type === 'drone').length
+                          }))
+                          .sort((a, b) => a.timestamp - b.timestamp)
+                          .slice(-10); // เอา 10 จุดล่าสุด
+
+                        if (droneDetections.length === 0) {
+                          return (
+                            <Box sx={{ textAlign: 'center', py: 2 }}>
+                              <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.7)' }}>
+                                No drone data
+                              </Typography>
+                            </Box>
+                          );
+                        }
+
+                        const maxCount = Math.max(...droneDetections.map(d => d.droneCount), 1);
+                        const width = 200;
+                        const height = 80;
+                        const padding = 10;
+
+                        return (
+                          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                            {/* SVG Chart */}
+                            <svg width={width} height={height} style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '4px' }}>
+                              {/* Grid lines */}
+                              {[0, 1, 2, 3, 4].map(i => (
+                                <line
+                                  key={i}
+                                  x1={padding}
+                                  y1={padding + (i * (height - 2 * padding) / 4)}
+                                  x2={width - padding}
+                                  y2={padding + (i * (height - 2 * padding) / 4)}
+                                  stroke="rgba(255,255,255,0.2)"
+                                  strokeWidth="0.5"
+                                />
+                              ))}
+                              
+                              {/* Line chart */}
+                              <polyline
+                                points={droneDetections.map((d, i) => {
+                                  const x = padding + (i * (width - 2 * padding) / Math.max(droneDetections.length - 1, 1));
+                                  const y = height - padding - (d.droneCount * (height - 2 * padding) / maxCount);
+                                  return `${x},${y}`;
+                                }).join(' ')}
+                                fill="none"
+                                stroke="#F44336"
+                                strokeWidth="2"
+                              />
+                              
+                              {/* Data points */}
+                              {droneDetections.map((d, i) => {
+                                const x = padding + (i * (width - 2 * padding) / Math.max(droneDetections.length - 1, 1));
+                                const y = height - padding - (d.droneCount * (height - 2 * padding) / maxCount);
+                                return (
+                                  <circle
+                                    key={i}
+                                    cx={x}
+                                    cy={y}
+                                    r="3"
+                                    fill="#F44336"
+                                  />
+                                );
+                              })}
+                            </svg>
+                            
+                            {/* Legend */}
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.6rem' }}>
+                                Last {droneDetections.length} detections
+                              </Typography>
+                              <Typography variant="caption" sx={{ color: '#F44336', fontSize: '0.6rem' }}>
+                                Max: {maxCount} drones
+                              </Typography>
+                            </Box>
+                          </Box>
+                        );
+                      })()}
+                    </CardContent>
+                  </Card>
+                </Grid>
                 {/* Objective Status */}
                 <Grid item xs={6}>
-                  <Card sx={{ height: '100%' }}>
+                  <Card sx={{ height: '100%', bgcolor: '#251B30' }}>
                     <CardContent>
-                      <Typography variant="subtitle2" gutterBottom>
+                      <Typography variant="subtitle2" gutterBottom sx={{ color: 'white' }}>
                         ⚡ Objective Status
                       </Typography>
                       {(() => {
@@ -392,20 +493,20 @@ const OffenceDashboard = () => {
             </Paper>
             
             {/* Map Section */}
-            <Paper sx={{ p: 2, height: 'calc(60vh - 50px)' }}>
-              <Typography variant="h6" gutterBottom>
+            <Paper sx={{ p: 2, height: 'calc(80vh - 50px)' }}>
+              {/* <Typography variant="h6" gutterBottom>
                 📍 Our Forces Detection Map ({allObjects.length} objects)
-              </Typography> 
+              </Typography>  */}
               
               {isLoading ? (
                 <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 500 }}>
                   <CircularProgress />
                 </Box>
               ) : (
-                <Box sx={{ height: 'calc(60vh - 130px)' }}>
+                <Box sx={{ height: 'calc(80vh - 80px)' }}>
                   <MapComponent
                     ref={mapRef}
-                    objects={allObjects}
+                    objects={realtimeObjects}
                     imagePath={latestImagePath}
                     cameraLocation={cameraLocation}
                   />
@@ -416,12 +517,12 @@ const OffenceDashboard = () => {
 
           {/* Detection Feed - 20% */}
           <Box sx={{ width: '25%' }}>
-            <Paper sx={{ p: 2, height: 'calc(100vh - 200px)', overflow: 'hidden' }}>
+            <Paper sx={{ p: 2, height: 'calc(136vh - 200px)', overflow: 'hidden' }}>
               <Typography variant="h6" gutterBottom>
-                📡 Individual Objects ({objectsWithDetectionInfo.length})
+                📡 Detection Feed ({objectsWithDetectionInfo.length})
               </Typography>
               
-              <Box sx={{ height: 'calc(100vh - 280px)', overflowY: 'auto' }}>
+              <Box sx={{ height: 'calc(136vh - 280px)', overflowY: 'auto' }}>
 
                 {isLoading ? (
                   <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
@@ -461,7 +562,7 @@ const OffenceDashboard = () => {
         {/* Welcome Message */}
         {!isStarted && (
           <Paper sx={{ p: 4, textAlign: 'center' }}>
-            <Icon icon="mdi:sword" width={64} color="#d32f2f" />
+            <Icon icon="mdi:sword" width={64} />
             <Typography variant="h6" sx={{ mt: 2, mb: 1 }}>
               Welcome to TESA Offence Dashboard
             </Typography>

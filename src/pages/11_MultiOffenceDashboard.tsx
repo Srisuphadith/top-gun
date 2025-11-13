@@ -48,17 +48,19 @@ const MultiOffenceDashboard = () => {
   
   // State สำหรับเก็บข้อมูล detections ของแต่ละกล้อง
   const [allCameraDetections, setAllCameraDetections] = useState<Record<string, DetectionEvent[]>>({});
+  // State สำหรับเก็บข้อมูล real-time เฉพาะสำหรับแผนที่
+  const [realtimeCameraDetections, setRealtimeCameraDetections] = useState<Record<string, DetectionEvent[]>>({});
   
   // State สำหรับ collapse/expand camera sections
   const [collapsedCameras, setCollapsedCameras] = useState<Set<string>>(new Set());
 
-  const CustomButton = styled(Button)({
-    backgroundColor: "green",
-    color: "#fff",
+  const CustomButton = styled(Button)(({ theme }) => ({
+    backgroundColor: theme.palette.secondary.main,
+    color: theme.palette.secondary.contrastText,
     "&:hover": {
-      backgroundColor: "red",
+      backgroundColor: theme.palette.secondary.dark,
     },
-  });
+  }));
 
   // ฟังก์ชันเพิ่มกล้องใหม่
   const addCamera = () => {
@@ -90,8 +92,13 @@ const MultiOffenceDashboard = () => {
     ));
   };
 
-  // รวบรวมวัตถุทั้งหมดจากกล้องทั้งหมด
+  // รวบรวมวัตถุทั้งหมดจากกล้องทั้งหมด (สำหรับ feed)
   const allObjects = Object.values(allCameraDetections)
+    .flat()
+    .flatMap(detection => detection.objects);
+
+  // รวบรวมวัตถุ real-time เฉพาะสำหรับแผนที่
+  const realtimeObjects = Object.values(realtimeCameraDetections)
     .flat()
     .flatMap(detection => detection.objects);
 
@@ -121,10 +128,22 @@ const MultiOffenceDashboard = () => {
           
           <Stack direction="row" spacing={2} alignItems="center">
             <CustomButton
+            variant="contained"
+            onClick={()=> navigate('/offence')}
+            startIcon={<Icon icon="mdi:sword" />}
+            sx={{ bgcolor: 'rgba(255,255,255,0.1)', '&:hover': { bgcolor: 'rgba(255,255,255,0.2)' } ,
+            color:'white' , borderColor :'#000000'}}
+            >
+              Offence Monitor
+            </CustomButton>
+
+
+            <CustomButton
               variant="contained"
               onClick={() => navigate('/defence')}
               startIcon={<Icon icon="mdi:shield" />}
-              sx={{ bgcolor: 'rgba(255,255,255,0.1)', '&:hover': { bgcolor: 'rgba(255,255,255,0.2)' } }}
+              sx={{ bgcolor: 'rgba(255,255,255,0.1)', '&:hover': { bgcolor: 'rgba(255,255,255,0.2)' } ,
+            color : 'white' , borderColor:'#000000'}}
             >
               Defence Monitor
             </CustomButton>
@@ -169,15 +188,15 @@ const MultiOffenceDashboard = () => {
           {/* Analytics and Map Section - 75% */}
           <Box sx={{ width: '80%' }}>
             {/* Analytics Dashboard */}
-            <Paper sx={{ p: 2, height: 'calc(50vh - 130px)', mb: 2 }}>
+            <Paper sx={{ p: 2, height: 'calc(40vh - 50px)', mb: 2 }}>
               <Typography variant="h6" gutterBottom>
-                📊 Operation Analytics
+                📊 Multi Offence Analytics
               </Typography>
               
-              <Grid container spacing={2} sx={{ height: 'calc(50vh - 300px)' }}>
+              <Grid container spacing={2} sx={{ height: 'calc(40vh - 140px)' }}>
                 {/* Detection Stats */}
                 <Grid item xs={6}>
-                  <Card sx={{ height: '100%', bgcolor: 'primary.light', color: 'white' }}>
+                  <Card sx={{ height: '100%', bgcolor: '#251B30', color: 'white' }}>
                     <CardContent sx={{ textAlign: 'center', py: 3 }}>
                       <Icon icon="mdi:target" width={40} />
                       <Typography variant="h4" fontWeight="bold">
@@ -190,26 +209,11 @@ const MultiOffenceDashboard = () => {
                   </Card>
                 </Grid>
                 
-                {/* Active Cameras */}
-                <Grid item xs={6}>
-                  <Card sx={{ height: '100%', bgcolor: 'success.light', color: 'white' }}>
-                    <CardContent sx={{ textAlign: 'center', py: 3 }}>
-                      <Icon icon="mdi:camera" width={40} />
-                      <Typography variant="h4" fontWeight="bold">
-                        {cameras.filter(c => c.isStarted).length}
-                      </Typography>
-                      <Typography variant="body2">
-                        Active Cameras
-                      </Typography>
-                    </CardContent>
-                  </Card>
-                </Grid>
-                
                 {/* Object Types Pie Chart */}
                 <Grid item xs={6}>
-                  <Card sx={{ height: '100%' }}>
+                  <Card sx={{ height: '100%', bgcolor: '#251B30' }}>
                     <CardContent>
-                      <Typography variant="subtitle2" gutterBottom>
+                      <Typography variant="subtitle2" gutterBottom sx={{ color: 'white' }}>
                         🎯 Object Types Distribution
                       </Typography>
                       {(() => {
@@ -232,7 +236,7 @@ const MultiOffenceDashboard = () => {
                         if (total === 0) {
                           return (
                             <Box sx={{ textAlign: 'center', py: 2 }}>
-                              <Typography variant="caption" color="text.secondary">
+                              <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.7)' }}>
                                 No data
                               </Typography>
                             </Box>
@@ -284,7 +288,7 @@ const MultiOffenceDashboard = () => {
                                     mr: 1,
                                     flexShrink: 0
                                   }} />
-                                  <Typography variant="caption" sx={{ fontSize: '0.65rem' }}>
+                                  <Typography variant="caption" sx={{ fontSize: '0.65rem', color: 'white' }}>
                                     {type}: {count} ({percentage.toFixed(1)}%)
                                   </Typography>
                                 </Box>
@@ -297,11 +301,99 @@ const MultiOffenceDashboard = () => {
                   </Card>
                 </Grid>
                 
+                {/* Drone Detection Timeline */}
+                <Grid item xs={6}>
+                  <Card sx={{ height: '100%', bgcolor: '#251B30' }}>
+                    <CardContent>
+                      <Typography variant="subtitle2" gutterBottom sx={{ color: 'white' }}>
+                        🚁 Multi-Drone Timeline
+                      </Typography>
+                      {(() => {
+                        const droneDetections = Object.values(allCameraDetections)
+                          .flat()
+                          .map(detection => ({
+                            timestamp: new Date(detection.timestamp).getTime(),
+                            droneCount: detection.objects.filter(obj => obj.type === 'drone').length
+                          }))
+                          .sort((a, b) => a.timestamp - b.timestamp)
+                          .slice(-10);
+
+                        if (droneDetections.length === 0) {
+                          return (
+                            <Box sx={{ textAlign: 'center', py: 2 }}>
+                              <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.7)' }}>
+                                No drone data
+                              </Typography>
+                            </Box>
+                          );
+                        }
+
+                        const maxCount = Math.max(...droneDetections.map(d => d.droneCount), 1);
+                        const width = 200;
+                        const height = 80;
+                        const padding = 10;
+
+                        return (
+                          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                            <svg width={width} height={height} style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '4px' }}>
+                              {[0, 1, 2, 3, 4].map(i => (
+                                <line
+                                  key={i}
+                                  x1={padding}
+                                  y1={padding + (i * (height - 2 * padding) / 4)}
+                                  x2={width - padding}
+                                  y2={padding + (i * (height - 2 * padding) / 4)}
+                                  stroke="rgba(255,255,255,0.2)"
+                                  strokeWidth="0.5"
+                                />
+                              ))}
+                              
+                              <polyline
+                                points={droneDetections.map((d, i) => {
+                                  const x = padding + (i * (width - 2 * padding) / Math.max(droneDetections.length - 1, 1));
+                                  const y = height - padding - (d.droneCount * (height - 2 * padding) / maxCount);
+                                  return `${x},${y}`;
+                                }).join(' ')}
+                                fill="none"
+                                stroke="#F44336"
+                                strokeWidth="2"
+                              />
+                              
+                              {droneDetections.map((d, i) => {
+                                const x = padding + (i * (width - 2 * padding) / Math.max(droneDetections.length - 1, 1));
+                                const y = height - padding - (d.droneCount * (height - 2 * padding) / maxCount);
+                                return (
+                                  <circle
+                                    key={i}
+                                    cx={x}
+                                    cy={y}
+                                    r="3"
+                                    fill="#F44336"
+                                  />
+                                );
+                              })}
+                            </svg>
+                            
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.6rem' }}>
+                                All cameras: {droneDetections.length} detections
+                              </Typography>
+                              <Typography variant="caption" sx={{ color: '#F44336', fontSize: '0.6rem' }}>
+                                Max: {maxCount} drones
+                              </Typography>
+                            </Box>
+                          </Box>
+                        );
+                      })()}
+                    </CardContent>
+                  </Card>
+                </Grid>
+                
                 {/* Objective Status */}
                 <Grid item xs={6}>
-                  <Card sx={{ height: '100%' }}>
+                  <Card sx={{ height: '100%', bgcolor: '#251B30' }}>
                     <CardContent>
-                      <Typography variant="subtitle2" gutterBottom>
+                      <Typography variant="subtitle2" gutterBottom sx={{ color: 'white' }}>
                         ⚡ Objective Status
                       </Typography>
                       {(() => {
@@ -327,15 +419,15 @@ const MultiOffenceDashboard = () => {
             </Paper>
             
             {/* Map Section */}
-            <Paper sx={{ p: 2, height: 'calc(60vh - 20px)' }}>
-              <Typography variant="h6" gutterBottom>
-                📍 Combined Forces Detection Map ({allObjects.length} objects)
-              </Typography>
+            <Paper sx={{ p: 2, height: 'calc(80vh - 50px)' }}>
+              {/* <Typography variant="h6" gutterBottom>
+                📍 Combined Forces Detection Map ({realtimeObjects.length} objects)
+              </Typography> */}
               
-              <Box sx={{ height: 'calc(60vh - 90px)' }}>
+              <Box sx={{ height: 'calc(80vh - 80px)' }}>
                 <MapComponent
                   ref={mapRef}
-                  objects={allObjects}
+                  objects={realtimeObjects}
                   cameraLocation="offence"
                 />
               </Box>
@@ -344,12 +436,12 @@ const MultiOffenceDashboard = () => {
 
           {/* Detection Feed - 25% */}
           <Box sx={{ width: '25%' }}>
-            <Paper sx={{ p: 2, height: 'calc(100vh - 60px)', overflow: 'hidden' }}>
+            <Paper sx={{ p: 2, height: 'calc(136vh - 200px)', overflow: 'hidden' }}>
               <Typography variant="h6" gutterBottom>
                 📡 Objects by Camera ({allObjectsWithInfo.length} total)
               </Typography>
               
-              <Box sx={{ height: 'calc(100vh - 180px)', overflowY: 'auto' }}>
+              <Box sx={{ height: 'calc(136vh - 280px)', overflowY: 'auto' }}>
                 {cameras.filter(c => c.isStarted).length === 0 ? (
                   <Box sx={{ textAlign: 'center', py: 4 }}>
                     <Icon icon="mdi:radar" width={48} color="#ccc" />
@@ -452,6 +544,8 @@ const CameraControlCard = ({
   canRemove,
   setAllCameraDetections 
 }: CameraControlCardProps) => {
+  // Access to setRealtimeCameraDetections from parent
+
   const { data: apiData, isLoading, error } = useDetections(
     camera.camId, 
     camera.token, 
@@ -473,10 +567,12 @@ const CameraControlCard = ({
   // อัพเดทข้อมูล real-time
   useEffect(() => {
     if (realtimeData) {
+      // เพิ่มใน feed ทั้งหมด
       setAllCameraDetections(prev => ({
         ...prev,
         [camera.id]: [realtimeData, ...(prev[camera.id] || [])]
       }));
+
     }
   }, [realtimeData, camera.id, setAllCameraDetections]);
 
@@ -487,6 +583,7 @@ const CameraControlCard = ({
         ...prev,
         [camera.id]: []
       }));
+      // Real-time detections will be cleared by parent component
     }
   }, [camera.isStarted, camera.id, setAllCameraDetections]);
 
