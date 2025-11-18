@@ -14,3 +14,8 @@ Run db
 ```
 bun run dev:db
 ```
+
+Run all
+```
+bun run dev
+```
